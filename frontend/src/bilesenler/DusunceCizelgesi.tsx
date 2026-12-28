@@ -79,7 +79,7 @@ export function DusunceCizelgesi({ olaylar, calisiyor }: { olaylar: AdkEvent[]; 
         </ol>
       )}
 
-      <Modal acik={!!seciliAdim} baslik={seciliAdim ? `${seciliAdim.ikon} ${ADIM_BILGI[seciliAdim.tur].etiket} — ham olay` : ""} kapat={() => setSecili(null)} genis>
+      <Modal acik={!!seciliAdim} baslik={seciliAdim ? `${seciliAdim.ikon} ${ADIM_BILGI[seciliAdim.tur].etiket} — ham olay` : ""} kapat={() => setSecili(null)}>
         {seciliAdim && (
           <>
             <p className="mb-2 text-sm">

@@ -1,6 +1,6 @@
-// Sağ panel: 🌳 Ağaç (Liste / Şema + Profil paneli) · 📥 Talepler · 🧾 State (öğrenme modu).
+// Sağ panel: 🌳 Ağaç (Liste / Şema + Profil paneli) · 📥 Talepler.
 import { AnimatePresence, motion } from "framer-motion";
-import { Braces, Focus, History, Inbox, ListTree, Network, PanelRightClose, ShieldAlert, X } from "lucide-react";
+import { Focus, History, Inbox, ListTree, Network, PanelRightClose, ShieldAlert, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AgacKisi } from "../api/tipler";
 import type { AgacGorunumuApi } from "../durum/useAgacGorunumu";
@@ -12,16 +12,13 @@ import { AgacListesi } from "./agac/AgacListesi";
 import { GecmisListesi } from "./agac/GecmisListesi";
 import { OrgSema } from "./agac/OrgSema";
 import { ProfilPaneli } from "./agac/ProfilPaneli";
-import { StatePaneli } from "./StatePaneli";
 import { TaleplerPaneli, type TalepBolumu } from "./talepler/TaleplerPaneli";
 
-type Sekme = "agac" | "talepler" | "state";
+type Sekme = "agac" | "talepler";
 
 interface Props {
   api: AjanApi;
-  ogrenme: boolean;
   agac: AgacKisi[];
-  yedekVeri: boolean;
   aktif: string;
   harita: KisiHaritasi;
   g: AgacGorunumuApi;
@@ -33,9 +30,8 @@ interface Props {
 
 const PROFIL_G = 356;
 
-export function SagPanel({ api, ogrenme, agac, yedekVeri, aktif, harita, g, ozet, ozetVar, daralt }: Props) {
-  const [sekmeSecimi, setSekme] = useState<Sekme>("agac");
-  const sekme: Sekme = !ogrenme && sekmeSecimi === "state" ? "agac" : sekmeSecimi;
+export function SagPanel({ api, agac, aktif, harita, g, ozet, ozetVar, daralt }: Props) {
+  const [sekme, setSekme] = useState<Sekme>("agac");
   const [bolumSecimi, setBolumSecimi] = useState<TalepBolumu | null>(null);
   const [vurguluTalep, setVurguluTalep] = useState<number | null>(null);
   const [gorulen, setGorulen] = useState<Set<number>>(() => new Set());
@@ -153,7 +149,6 @@ export function SagPanel({ api, ogrenme, agac, yedekVeri, aktif, harita, g, ozet
   const sekmeler: { id: Sekme; etiket: string; Ikon: typeof Inbox }[] = [
     { id: "agac", etiket: "Ağaç", Ikon: Network },
     { id: "talepler", etiket: "Talepler", Ikon: Inbox },
-    ...(ogrenme ? [{ id: "state" as const, etiket: "State", Ikon: Braces }] : []),
   ];
 
   return (
@@ -172,7 +167,6 @@ export function SagPanel({ api, ogrenme, agac, yedekVeri, aktif, harita, g, ozet
                   {okunmamis + bekleyenSayi}
                 </span>
               )}
-              {id === "state" && api.aktif.sonDelta.length > 0 && sekme !== "state" && <span className="relative h-1.5 w-1.5 rounded-full bg-uyari" aria-label="state değişti" />}
             </button>
           ))}
         </div>
@@ -247,14 +241,6 @@ export function SagPanel({ api, ogrenme, agac, yedekVeri, aktif, harita, g, ozet
               <div className={`h-full bg-panel ${profilAcik ? "sm:pr-[356px]" : ""}`}>
                 <AgacListesi dar={profilAcik} agac={agac} aktif={aktif} kapsam={kapsam} efekt={api.efekt} g={g} bekleyenler={bekleyenler} tikla={tikla} />
               </div>
-            )}
-            {yedekVeri && ogrenme && g.gorunum === "sema" && (
-              <p
-                className="pointer-events-none absolute top-3 left-3 max-w-[55%] rounded-lg border border-cizgi bg-panel/90 px-2.5 py-1 text-[11px] text-soluk backdrop-blur"
-                title="ADK, agac anahtarını ilk turda before_agent_callback ile yazar."
-              >
-                Varsayılan ağaç · oturumun <code className="font-mono">agac</code>'ı ilk mesajla gelir
-              </p>
             )}
             <AnimatePresence>
               {profilAcik && seciliKisi && (
@@ -331,7 +317,6 @@ export function SagPanel({ api, ogrenme, agac, yedekVeri, aktif, harita, g, ozet
             />
           </div>
         )}
-        {sekme === "state" && <StatePaneli state={api.aktif.state} sonDelta={api.aktif.sonDelta} sid={api.aktif.sid} />}
 
         <AnimatePresence>
           {uyari && (

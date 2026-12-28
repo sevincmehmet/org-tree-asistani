@@ -6,10 +6,9 @@ interface Props {
   baslik: string;
   kapat: () => void;
   children: ReactNode;
-  genis?: boolean;
 }
 
-export function Modal({ acik, baslik, kapat, children, genis }: Props) {
+export function Modal({ acik, baslik, kapat, children }: Props) {
   useEffect(() => {
     if (!acik) return;
     const tus = (e: KeyboardEvent) => e.key === "Escape" && kapat();
@@ -31,7 +30,7 @@ export function Modal({ acik, baslik, kapat, children, genis }: Props) {
             role="dialog"
             aria-modal="true"
             aria-label={baslik}
-            className={`max-h-[85vh] w-full ${genis ? "max-w-3xl" : "max-w-lg"} overflow-auto rounded-2xl border border-cizgi bg-panel p-6 shadow-buyuk`}
+            className="max-h-[85vh] w-full max-w-3xl overflow-auto rounded-2xl border border-cizgi bg-panel p-6 shadow-buyuk"
             initial={{ y: 16, scale: 0.97 }}
             animate={{ y: 0, scale: 1 }}
             exit={{ y: 16, scale: 0.97 }}

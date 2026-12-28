@@ -1,8 +1,7 @@
 // Uygulama durumu: her agent için bir oturum, sohbet, tur olayları, ağaç efektleri.
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { gercekIstemci, KULLANICI_ID, listApps, onayParcasi } from "../api/adk";
-import type { AdkEvent, AjanIstemcisi, JsonNesne, Part } from "../api/tipler";
-import type { AgentAdi } from "../icerik/tipler";
+import type { AdkEvent, AgentAdi, AjanIstemcisi, JsonNesne, Part } from "../api/tipler";
 import { mockIstemci } from "../mock/mockIstemci";
 import { olayEslestir, type Efekt } from "../viz/olayEslestir";
 import { modelMetni, type Bahsedilen } from "../yardimci/bahset";
@@ -13,7 +12,6 @@ export interface AjanOturumu {
   state: JsonNesne;
   sohbet: SohbetOgesi[];
   turOlaylari: AdkEvent[];
-  sonDelta: string[];
 }
 
 export type Baglanti = "kontrol" | "bagli" | "mock";
@@ -25,7 +23,6 @@ const bosOturum = (kullanici: string): AjanOturumu => ({
   state: { aktif_kullanici_id: kullanici },
   sohbet: [],
   turOlaylari: [],
-  sonDelta: [],
 });
 
 const ILK: Depo = { org_asistani: bosOturum("e02"), calisan_asistani: bosOturum("e04") };
@@ -46,11 +43,11 @@ function indirge(depo: Depo, e: Eylem): Depo {
   const guncelle = (yeni: Partial<AjanOturumu>): Depo => ({ ...depo, [e.app]: { ...o, ...yeni } });
   switch (e.t) {
     case "oturum":
-      return guncelle({ sid: e.sid, state: e.state, sonDelta: [] });
+      return guncelle({ sid: e.sid, state: e.state });
     case "sifirla":
       return { ...depo, [e.app]: bosOturum(e.kullanici) };
     case "yama":
-      return guncelle({ state: { ...o.state, ...e.delta }, sonDelta: Object.keys(e.delta) });
+      return guncelle({ state: { ...o.state, ...e.delta } });
     case "state":
       return guncelle({ state: e.state });
     case "kullaniciMesaji":
@@ -69,7 +66,7 @@ function indirge(depo: Depo, e: Eylem): Depo {
       return guncelle({
         sohbet: sohbeteIsle(o.sohbet, e.olay),
         turOlaylari: [...o.turOlaylari, e.olay],
-        ...(deltaVar ? { state: { ...o.state, ...delta }, sonDelta: Object.keys(delta) } : {}),
+        ...(deltaVar ? { state: { ...o.state, ...delta } } : {}),
       });
     }
     case "bitti":
@@ -243,35 +240,22 @@ export function useAjan() {
     }
   }, [aktifAgent, oturumHazirla]);
 
-  /** Ders: doğru agent + kullanıcıya geç (gerekirse yeni oturum) ve mesajı gönder. */
-  const dersMesajiGonder = useCallback(
-    async (app: AgentAdi, kullanici: string | null, metin: string, ilkMesaj: boolean) => {
+  /** Talepler ekranındaki Onayla/Reddet: kararı ajan akışına yollar, asıl onay kartı yine sohbette çıkar. */
+  const talepKarari = useCallback(
+    async (no: number, karar: "onay" | "red") => {
+      const app = "org_asistani";
+      // Çalışan Asistanı'ndayken basılırsa karar o an bakılan kişi adına verilmeli.
+      const kullanici = String(depoRef.current[aktifAgent].state.aktif_kullanici_id ?? "e02");
       setAktifAgent(app);
       setEfekt(null);
-      const o = depoRef.current[app];
-      const farkliKullanici = kullanici !== null && kullanici !== o.state.aktif_kullanici_id;
       try {
-        const sid = await oturumHazirla(app, kullanici ?? undefined, ilkMesaj && (farkliKullanici || !o.sid));
-        dagit({ t: "kullaniciMesaji", app, metin, olay: { author: "user", content: { role: "user", parts: [{ text: metin }] } } });
-        await calistir(app, sid, [{ text: metin }]);
+        await oturumHazirla(app, kullanici);
+        await gonder(karar === "onay" ? `#${no} numaralı talebi onayla` : `#${no} numaralı talebi reddet`, app);
       } catch (e) {
         dagit({ t: "hata", app, metin: e instanceof Error ? e.message : String(e) });
       }
     },
-    [oturumHazirla, calistir],
-  );
-
-  /**
-   * Talepler sekmesindeki hızlı eylem: karar mesajını Yönetici Asistanı'na gönderir.
-   * Gerçek onay kartı yine sohbette çıkar (insan onayı ajan akışında kalır).
-   */
-  const talepKarari = useCallback(
-    async (no: number, karar: "onay" | "red") => {
-      const kullanici = String(depoRef.current[aktifAgent].state.aktif_kullanici_id ?? "e02");
-      const metin = karar === "onay" ? `#${no} numaralı talebi onayla` : `#${no} numaralı talebi reddet`;
-      await dersMesajiGonder("org_asistani", kullanici, metin, false);
-    },
-    [aktifAgent, dersMesajiGonder],
+    [aktifAgent, oturumHazirla, gonder],
   );
 
   const yerelEfekt = useCallback((liste: Efekt[]) => efektYay(aktifAgent, liste), [aktifAgent, efektYay]);
@@ -292,11 +276,10 @@ export function useAjan() {
       onayla,
       kullaniciDegistir,
       yeniOturum,
-      dersMesajiGonder,
       talepKarari,
       yerelEfekt,
     }),
-    [depo, aktif, aktifAgent, calisiyor, baglanti, otomatikMock, efekt, istemci.mock, agentSec, gonder, onayla, kullaniciDegistir, yeniOturum, dersMesajiGonder, talepKarari, yerelEfekt],
+    [depo, aktif, aktifAgent, calisiyor, baglanti, otomatikMock, efekt, istemci.mock, agentSec, gonder, onayla, kullaniciDegistir, yeniOturum, talepKarari, yerelEfekt],
   );
 }
 

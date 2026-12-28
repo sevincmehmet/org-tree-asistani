@@ -1,4 +1,4 @@
-import type { AgentAdi } from "../icerik/tipler";
+import type { AgentAdi } from "../api/tipler";
 
 export const AGENT_BILGI: Record<AgentAdi, { ikon: string; ad: string; kisa: string }> = {
   org_asistani: { ikon: "👔", ad: "Yönetici Asistanı", kisa: "Yönetici" },

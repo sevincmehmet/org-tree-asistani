@@ -1,5 +1,5 @@
 // Gerçek ADK api_server istemcisi (fetch + ReadableStream ile SSE).
-import type { AgentAdi } from "../icerik/tipler";
+import type { AgentAdi } from "../api/tipler";
 import type { AdkEvent, AjanIstemcisi, JsonNesne, Oturum, Part, RunGovdesi } from "./tipler";
 
 // 127.0.0.1 (localhost değil): adk api_server sadece IPv4'ü dinler; tarayıcı "localhost"u

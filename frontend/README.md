@@ -1,4 +1,4 @@
-# Org Ajan Akademisi — arayüz
+# Org Asistanı — arayüz
 
 React 19 + Vite + TypeScript + Tailwind 4 + framer-motion + d3-hierarchy.
 

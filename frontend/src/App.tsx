@@ -1,7 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, BookOpen, Network, X } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
-import { DerslerPaneli } from "./bilesenler/DerslerPaneli";
+import { AlertTriangle, Network, X } from "lucide-react";
+import { useMemo, useState } from "react";
 import { DarDuzen } from "./bilesenler/dar/DarDuzen";
 import { DusunceCizelgesi } from "./bilesenler/DusunceCizelgesi";
 import { PanelSeridi } from "./bilesenler/PanelSeridi";
@@ -11,45 +10,26 @@ import { UstBar } from "./bilesenler/UstBar";
 import { useAgacGorunumu } from "./durum/useAgacGorunumu";
 import { useAjan } from "./durum/useAjan";
 import { useTaslak } from "./durum/useTaslak";
-import { DERSLER, KAVRAMLAR, MOTTO } from "./icerik/dersler";
-import type { Ders } from "./icerik/tipler";
 import { VARSAYILAN_AGAC } from "./veri/org";
 import { gorunurAgac } from "./yardimci/agacGorunum";
 import { islemGecmisiOku } from "./yardimci/islem";
 import { agacOku, haritala, kapsamHesapla } from "./yardimci/org";
-import { useMedya } from "./yardimci/useMedya";
-import { usePanelDurumu } from "./yardimci/usePanelDurumu";
+import { ORNEK_SORULAR } from "./yardimci/ornekSorular";
 import { ozetiBirlestir, talepOzetiOku } from "./yardimci/talep";
+import { useMedya } from "./yardimci/useMedya";
+import { useSagPanel } from "./yardimci/useSagPanel";
 import { useTema } from "./yardimci/useTema";
-import { ORNEK_SORULAR, useMod } from "./yardimci/useMod";
-
-/**
- * Ana grid sütunları (lg+). Kapalı panel 44px'lik bir şeride iner.
- * Tailwind sınıfları derleme anında tarandığı için her kombinasyon düz metin olarak yazıldı.
- */
-function gridSiniflari(ogrenme: boolean, sol: boolean, sag: boolean): string {
-  if (!ogrenme) return sag ? "lg:grid-cols-[minmax(380px,0.8fr)_minmax(0,1.35fr)]" : "lg:grid-cols-[minmax(0,1fr)_44px]";
-  const satir = "lg:grid-rows-[minmax(0,1fr)_auto]";
-  if (sol && sag) return `${satir} lg:grid-cols-[240px_minmax(300px,0.85fr)_minmax(0,1.15fr)] xl:grid-cols-[minmax(264px,288px)_minmax(360px,1fr)_minmax(0,1.3fr)] 2xl:grid-cols-[320px_minmax(400px,1fr)_minmax(0,1.4fr)]`;
-  if (!sol && sag) return `${satir} lg:grid-cols-[44px_minmax(320px,0.9fr)_minmax(0,1.3fr)]`;
-  if (sol && !sag) return `${satir} lg:grid-cols-[240px_minmax(0,1fr)_44px] xl:grid-cols-[minmax(264px,288px)_minmax(0,1fr)_44px] 2xl:grid-cols-[320px_minmax(0,1fr)_44px]`;
-  return `${satir} lg:grid-cols-[44px_minmax(0,1fr)_44px]`;
-}
 
 export default function App() {
   const api = useAjan();
   const { tema, degistir } = useTema();
-  const { mod, degistir: modDegistir } = useMod();
-  const ogrenme = mod === "ogrenme";
-  const [ilerleme, setIlerleme] = useState<Record<number, number>>({});
   const [bannerKapali, setBannerKapali] = useState(false);
-  const panel = usePanelDurumu();
+  const [dusunceAcik, setDusunceAcik] = useState(false);
+  const sagPanel = useSagPanel();
 
-  const oturumAgaci = useMemo(() => agacOku(api.aktif.state), [api.aktif.state]);
-  const agac = oturumAgaci ?? VARSAYILAN_AGAC;
+  const agac = useMemo(() => agacOku(api.aktif.state) ?? VARSAYILAN_AGAC, [api.aktif.state]);
   const harita = useMemo(() => haritala(agac), [agac]);
   const aktifKullanici = String(api.aktif.state.aktif_kullanici_id ?? "e02");
-  const kisiAdi = useCallback((id: string) => harita.get(id)?.ad ?? id, [harita]);
   const g = useAgacGorunumu(agac, aktifKullanici, api.efekt);
 
   const ozetHam = useMemo(() => talepOzetiOku(api.aktif.state), [api.aktif.state]);
@@ -57,7 +37,7 @@ export default function App() {
   const islemler = useMemo(() => islemGecmisiOku(api.aktif.state), [api.aktif.state]);
   const taslak = useTaslak();
   const genis = useMedya("(min-width: 1024px)");
-  // "@" ile yalnız ağaçta şu an açık duran kartlar ve kendi ekibim önerilir; kapalı dallardaki adlar burada sızmaz.
+  // "@" ile yalnız ağaçta açık duran kartlar ve kendi ekibim önerilir; kapalı dallardaki adlar buradan sızmasın.
   const onerilenler = useMemo(() => {
     const { kapsam } = kapsamHesapla(agac, aktifKullanici);
     const gorunen = new Set(gorunurAgac(agac, g.semaAcik).map((k) => k.id));
@@ -65,36 +45,23 @@ export default function App() {
   }, [agac, aktifKullanici, g.semaAcik]);
   const bekleyenSayi = ozet.onayimi_bekleyenler.filter((t) => t.durum === "onay_bekliyor").length;
 
-  const dene = (d: Ders) => {
-    if (!d.agent || !d.ornekMesajlar.length) return;
-    setIlerleme((p) => ({ ...p, [d.no]: 1 }));
-    void api.dersMesajiGonder(d.agent, d.kullanici, d.ornekMesajlar[0], true);
-  };
-  const sonraki = (d: Ders) => {
-    const i = ilerleme[d.no] ?? 0;
-    if (!d.agent || i >= d.ornekMesajlar.length) return;
-    setIlerleme((p) => ({ ...p, [d.no]: i + 1 }));
-    void api.dersMesajiGonder(d.agent, d.kullanici, d.ornekMesajlar[i], false);
-  };
-
   return (
     <div className="flex h-dvh flex-col">
-      {genis && <UstBar
-        motto={MOTTO}
-        aktifAgent={api.aktifAgent}
-        agentSec={api.agentSec}
-        kisiler={agac}
-        aktifKullanici={aktifKullanici}
-        kullaniciDegistir={(id) => void api.kullaniciDegistir(id)}
-        yeniOturum={() => void api.yeniOturum()}
-        calisiyor={api.calisiyor}
-        baglanti={api.baglanti}
-        mock={api.mock}
-        tema={tema}
-        temaDegistir={degistir}
-        mod={mod}
-        modDegistir={modDegistir}
-      />}
+      {genis && (
+        <UstBar
+          aktifAgent={api.aktifAgent}
+          agentSec={api.agentSec}
+          kisiler={agac}
+          aktifKullanici={aktifKullanici}
+          kullaniciDegistir={(id) => void api.kullaniciDegistir(id)}
+          yeniOturum={() => void api.yeniOturum()}
+          calisiyor={api.calisiyor}
+          baglanti={api.baglanti}
+          mock={api.mock}
+          tema={tema}
+          temaDegistir={degistir}
+        />
+      )}
 
       <AnimatePresence>
         {api.otomatikMock && !bannerKapali && (
@@ -112,50 +79,10 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      {!genis ? (
-        <DarDuzen
-          api={api}
-          ogrenme={ogrenme}
-          modDegistir={modDegistir}
-          tema={tema}
-          temaDegistir={degistir}
-          agac={agac}
-          harita={harita}
-          aktif={aktifKullanici}
-          g={g}
-          ozet={ozet}
-          ozetVar={!!ozetHam}
-          islemler={islemler}
-          taslak={taslak}
-          kisiler={onerilenler}
-          ilerleme={ilerleme}
-          dene={dene}
-          sonraki={sonraki}
-        />
-      ) : (
-      <main className={`grid min-h-0 flex-1 grid-cols-1 gap-3 p-3 ${gridSiniflari(ogrenme, panel.acik.sol, panel.acik.sag)}`}>
-        {ogrenme && !panel.acik.sol && (
-          <div className="hidden min-h-0 lg:row-span-2 lg:flex">
-            <PanelSeridi taraf="sol" etiket="Dersler" Ikon={BookOpen} ac={() => panel.degistir("sol", true)} />
-          </div>
-        )}
-        {ogrenme && (
-          // Kapalıyken sadece lg+'da gizlenir; mobilde paneller alt alta ve hep açık.
-          <div className={`flex max-h-[70vh] min-h-0 flex-col lg:row-span-2 lg:max-h-none ${panel.acik.sol ? "" : "lg:hidden"}`}>
-            <DerslerPaneli
-              daralt={() => panel.degistir("sol", false)}
-              dersler={DERSLER}
-              kavramlar={KAVRAMLAR}
-              ilerleme={ilerleme}
-              kisiAdi={kisiAdi}
-              calisiyor={api.calisiyor || api.baglanti === "kontrol"}
-              dene={dene}
-              sonraki={sonraki}
-            />
-          </div>
-        )}
-
-        <div className="flex h-[72vh] min-h-0 flex-col lg:h-auto">
+      {genis ? (
+        <main
+          className={`grid min-h-0 flex-1 gap-3 p-3 ${sagPanel.acik ? "grid-cols-[minmax(380px,0.8fr)_minmax(0,1.35fr)]" : "grid-cols-[minmax(0,1fr)_44px]"} ${dusunceAcik ? "grid-rows-[minmax(0,1fr)_auto]" : "grid-rows-[minmax(0,1fr)]"}`}
+        >
           <Sohbet
             agent={api.aktifAgent}
             sohbet={api.aktif.sohbet}
@@ -170,36 +97,37 @@ export default function App() {
             kisiler={onerilenler}
             onayla={(id, k) => void api.onayla(id, k)}
             yeniOturum={() => void api.yeniOturum()}
-            oneriler={ogrenme ? undefined : ORNEK_SORULAR[api.aktifAgent]}
+            oneriler={ORNEK_SORULAR[api.aktifAgent]}
+            dusunceAcik={dusunceAcik}
+            dusunceDegistir={() => setDusunceAcik((a) => !a)}
           />
-        </div>
 
-        <div className={`flex h-[80vh] min-h-0 flex-col lg:h-auto ${panel.acik.sag ? "" : "lg:hidden"}`}>
-          <SagPanel
-            api={api}
-            ogrenme={ogrenme}
-            agac={agac}
-            yedekVeri={!oturumAgaci}
-            aktif={aktifKullanici}
-            harita={harita}
-            g={g}
-            ozet={ozet}
-            ozetVar={!!ozetHam}
-            daralt={() => panel.degistir("sag", false)}
-          />
-        </div>
-        {!panel.acik.sag && (
-          <div className={`hidden min-h-0 lg:flex ${ogrenme ? "lg:row-span-2" : ""}`}>
-            <PanelSeridi taraf="sag" etiket="Ağaç ve talepler" Ikon={Network} rozet={bekleyenSayi} ac={() => panel.degistir("sag", true)} />
+          <div className={sagPanel.acik ? "min-h-0" : "hidden"}>
+            <SagPanel api={api} agac={agac} aktif={aktifKullanici} harita={harita} g={g} ozet={ozet} ozetVar={!!ozetHam} daralt={() => sagPanel.degistir(false)} />
           </div>
-        )}
+          {!sagPanel.acik && <PanelSeridi etiket="Ağaç ve talepler" Ikon={Network} rozet={bekleyenSayi} ac={() => sagPanel.degistir(true)} />}
 
-        {ogrenme && (
-          <div className={panel.acik.sag ? "lg:col-span-2" : "lg:col-start-2 lg:row-start-2"}>
-            <DusunceCizelgesi olaylar={api.aktif.turOlaylari} calisiyor={api.calisiyor} />
-          </div>
-        )}
-      </main>
+          {dusunceAcik && (
+            <div id="dusunce" className="col-span-2 min-w-0">
+              <DusunceCizelgesi olaylar={api.aktif.turOlaylari} calisiyor={api.calisiyor} />
+            </div>
+          )}
+        </main>
+      ) : (
+        <DarDuzen
+          api={api}
+          tema={tema}
+          temaDegistir={degistir}
+          agac={agac}
+          harita={harita}
+          aktif={aktifKullanici}
+          g={g}
+          ozet={ozet}
+          ozetVar={!!ozetHam}
+          islemler={islemler}
+          taslak={taslak}
+          kisiler={onerilenler}
+        />
       )}
     </div>
   );

@@ -2,9 +2,8 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle } from "lucide-react";
 import { useMemo } from "react";
-import type { Islem, Talep } from "../../api/tipler";
+import type { AgentAdi, Islem, Talep } from "../../api/tipler";
 import type { SohbetOgesi } from "../../durum/sohbet";
-import type { AgentAdi } from "../../icerik/tipler";
 import { AGENT_BILGI } from "../../yardimci/agentBilgi";
 import { idleriAdaCevir } from "../../yardimci/bahset";
 import type { KisiHaritasi } from "../../yardimci/org";

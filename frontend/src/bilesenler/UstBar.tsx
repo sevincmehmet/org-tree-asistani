@@ -1,16 +1,13 @@
 // Üst bar: tek satır, 1280px'de sarmaz. Dar ekranda ikincil eylemler "⋯" menüsüne taşınır.
 import { motion } from "framer-motion";
-import { Briefcase, ChevronsUpDown, GraduationCap, Moon, MoreHorizontal, RotateCcw, Sun } from "lucide-react";
+import { ChevronsUpDown, Moon, MoreHorizontal, RotateCcw, Sun } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import type { AgacKisi } from "../api/tipler";
+import type { AgacKisi, AgentAdi } from "../api/tipler";
 import type { Baglanti } from "../durum/useAjan";
-import type { AgentAdi } from "../icerik/tipler";
 import { AGENT_BILGI } from "../yardimci/agentBilgi";
-import type { Mod } from "../yardimci/useMod";
 import { Avatar } from "./Avatar";
 
 interface Props {
-  motto: string;
   aktifAgent: AgentAdi;
   agentSec: (a: AgentAdi) => void;
   kisiler: AgacKisi[];
@@ -22,8 +19,6 @@ interface Props {
   mock: boolean;
   tema: "light" | "dark";
   temaDegistir: () => void;
-  mod: Mod;
-  modDegistir: () => void;
 }
 
 const BAGLANTI: Record<Baglanti, { renk: string; etiket: string; kisa: string }> = {
@@ -107,10 +102,6 @@ function TasmaMenusu({ p }: { p: Props }) {
           <button role="menuitem" type="button" className={sinif} disabled={p.calisiyor} onClick={oge(p.yeniOturum)}>
             <RotateCcw size={15} className="text-soluk" /> Yeni oturum ({AGENT_BILGI[p.aktifAgent].kisa})
           </button>
-          <button role="menuitem" type="button" className={`${sinif} lg:hidden`} disabled={p.calisiyor} onClick={oge(p.modDegistir)}>
-            {p.mod === "ogrenme" ? <Briefcase size={15} className="text-soluk" /> : <GraduationCap size={15} className="text-soluk" />}
-            {p.mod === "ogrenme" ? "Uygulama moduna geç" : "Öğrenme moduna geç"}
-          </button>
           <button role="menuitem" type="button" className={sinif} onClick={oge(p.temaDegistir)}>
             {p.tema === "dark" ? <Sun size={15} className="text-soluk" /> : <Moon size={15} className="text-soluk" />}
             {p.tema === "dark" ? "Açık tema" : "Koyu tema"}
@@ -125,7 +116,6 @@ function TasmaMenusu({ p }: { p: Props }) {
 
 export function UstBar(p: Props) {
   const b = BAGLANTI[p.baglanti];
-  const ogrenme = p.mod === "ogrenme";
   return (
     <header className="sticky top-0 z-40 flex h-14 shrink-0 items-center gap-2 border-b border-cizgi bg-panel/85 px-3 backdrop-blur-md sm:gap-3 sm:px-4">
       <div className="flex min-w-0 items-center gap-2.5">
@@ -138,9 +128,9 @@ export function UstBar(p: Props) {
           </svg>
         </span>
         <div className="hidden min-w-0 leading-tight sm:block">
-          <h1 className="truncate text-[14.5px] font-semibold tracking-tight">{ogrenme ? "Org Ajan Akademisi" : "Org Asistanı"}</h1>
-          <p className="hidden max-w-[260px] truncate text-[11.5px] text-soluk 2xl:block" title={ogrenme ? p.motto : undefined}>
-            {ogrenme ? p.motto : "Organizasyon ağacınızla doğal dilde konuşun"}
+          <h1 className="truncate text-[14.5px] font-semibold tracking-tight">Org Asistanı</h1>
+          <p className="hidden max-w-[260px] truncate text-[11.5px] text-soluk 2xl:block">
+            Organizasyon ağacınızla doğal dilde konuşun
           </p>
         </div>
       </div>
@@ -165,21 +155,6 @@ export function UstBar(p: Props) {
 
       <div className="ml-auto flex min-w-0 items-center gap-2">
         <KullaniciSecici kisiler={p.kisiler} aktif={p.aktifKullanici} degistir={p.kullaniciDegistir} kapali={p.calisiyor} />
-
-        <div role="radiogroup" aria-label="Görünüm modu" className="segment hidden lg:inline-flex">
-          {(
-            [
-              ["ogrenme", "Öğrenme", GraduationCap, "Dersler, ajan izleri ve State görünür"],
-              ["uygulama", "Uygulama", Briefcase, "Gerçek kullanım: sadece sohbet, ağaç ve talepler"],
-            ] as const
-          ).map(([m, etiket, Ikon, ipucu]) => (
-            <button key={m} type="button" role="radio" aria-checked={p.mod === m} disabled={p.calisiyor} title={ipucu} onClick={() => p.mod !== m && p.modDegistir()}>
-              {p.mod === m && <motion.span layoutId="mod-secici" className="segment-zemin" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
-              <Ikon size={14} className="relative" aria-hidden />
-              <span className="relative hidden xl:inline">{etiket}</span>
-            </button>
-          ))}
-        </div>
 
         <span
           className={`hidden h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium md:inline-flex ${p.mock ? "bg-uyari-acik text-uyari" : "bg-notr-acik text-soluk"}`}

@@ -2,8 +2,7 @@
 // zamanlamasıyla birlikte üretir (functionCall → functionResponse → partial metin → son metin,
 // onaylı tool'larda adk_request_confirmation turu).
 import { ONAY_ARACI } from "../api/adk";
-import type { AdkEvent, AjanIstemcisi, FunctionCall, Json, JsonNesne, Oturum, RunGovdesi } from "../api/tipler";
-import type { AgentAdi } from "../icerik/tipler";
+import type { AdkEvent, AgentAdi, AjanIstemcisi, FunctionCall, Json, JsonNesne, Oturum, RunGovdesi } from "../api/tipler";
 import { VARSAYILAN_AGAC } from "../veri/org";
 import { ARACLAR, talepOzeti } from "./araclar";
 import { beyin, type Baglam } from "./beyin";

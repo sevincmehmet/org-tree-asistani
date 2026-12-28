@@ -1,5 +1,5 @@
 // ADK api_server'ın döndürdüğü şekiller (CONTRACT.md → "ADK HTTP protokolü").
-import type { AgentAdi } from "../icerik/tipler";
+export type AgentAdi = "org_asistani" | "calisan_asistani";
 
 export type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
 export type JsonNesne = { [k: string]: Json };

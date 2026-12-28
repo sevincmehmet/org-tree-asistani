@@ -1,15 +1,13 @@
 // Dar/dikey ekran (< 1024px): ağaç bütün ekranı kaplar. Üstte kimlik, altta yazma alanı;
 // cevap yazma alanının üstünde kutucuk olarak açılır. Ayrı sohbet paneli yok, eski mesajlar "geçmiş"te.
 import { AnimatePresence } from "framer-motion";
-import { BookOpen, Braces, Briefcase, GraduationCap, History, Inbox, MessagesSquare, Moon, Network, RotateCcw, Route, Sun, type LucideIcon } from "lucide-react";
+import { History, Inbox, MessagesSquare, Moon, Network, RotateCcw, Route, Sun, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { AgacKisi, Islem } from "../../api/tipler";
+import type { AgacKisi, AgentAdi, Islem } from "../../api/tipler";
 import { sonTur } from "../../durum/sonTur";
 import type { AgacGorunumuApi } from "../../durum/useAgacGorunumu";
 import type { AjanApi } from "../../durum/useAjan";
 import type { TaslakApi } from "../../durum/useTaslak";
-import { DERSLER, KAVRAMLAR } from "../../icerik/dersler";
-import type { AgentAdi, Ders } from "../../icerik/tipler";
 import { AGENT_BILGI } from "../../yardimci/agentBilgi";
 import type { Bahsedilen } from "../../yardimci/bahset";
 import { asagiYol, kapsamHesapla, zincir, type KisiHaritasi } from "../../yardimci/org";
@@ -20,25 +18,21 @@ import { GecmisListesi } from "../agac/GecmisListesi";
 import { OrgSema } from "../agac/OrgSema";
 import { ProfilPaneli } from "../agac/ProfilPaneli";
 import { Avatar } from "../Avatar";
-import { DerslerPaneli } from "../DerslerPaneli";
 import { DusunceCizelgesi } from "../DusunceCizelgesi";
 import { Mesajlar } from "../sohbet/Mesajlar";
-import { StatePaneli } from "../StatePaneli";
 import { TaleplerPaneli, type TalepBolumu } from "../talepler/TaleplerPaneli";
 import { YazmaAlani } from "../YazmaAlani";
 import { Cekmece, TamPencere } from "./Cekmece";
 import { KimlikSeridi } from "./KimlikSeridi";
 import { Kutucuk } from "./Kutucuk";
 
-type Pencere = "menu" | "gecmis" | "talepler" | "islemler" | "dersler" | "dusunce" | "state" | "profil" | null;
+type Pencere = "menu" | "gecmis" | "talepler" | "islemler" | "dusunce" | "profil" | null;
 
 const SERIT_Y = 68;
 const EN_COK_HEDEF = 5;
 
 interface Props {
   api: AjanApi;
-  ogrenme: boolean;
-  modDegistir: () => void;
   tema: Tema;
   temaDegistir: () => void;
   agac: AgacKisi[];
@@ -51,9 +45,6 @@ interface Props {
   taslak: TaslakApi;
   /** "@" ile önerilecek kişiler. */
   kisiler: AgacKisi[];
-  ilerleme: Record<number, number>;
-  dene: (d: Ders) => void;
-  sonraki: (d: Ders) => void;
 }
 
 function MenuSatiri({ Ikon, etiket, ek, onClick, kapali }: { Ikon: LucideIcon; etiket: string; ek?: string | number; onClick: () => void; kapali?: boolean }) {
@@ -65,7 +56,7 @@ function MenuSatiri({ Ikon, etiket, ek, onClick, kapali }: { Ikon: LucideIcon; e
   );
 }
 
-export function DarDuzen({ api, ogrenme, modDegistir, tema, temaDegistir, agac, harita, aktif, g, ozet, ozetVar, islemler, taslak, kisiler, ilerleme, dene, sonraki }: Props) {
+export function DarDuzen({ api, tema, temaDegistir, agac, harita, aktif, g, ozet, ozetVar, islemler, taslak, kisiler }: Props) {
   const [pencere, setPencere] = useState<Pencere>(null);
   const [kapali, setKapali] = useState<string | null>(null); // kapatılan kutucuğun sorusu
   const [gecis, setGecis] = useState(0);
@@ -260,11 +251,8 @@ export function DarDuzen({ api, ogrenme, modDegistir, tema, temaDegistir, agac, 
           </div>
           <MenuSatiri Ikon={Inbox} etiket="Talepler ve bildirimler" ek={bekleyenSayi + okunmamis} onClick={() => setPencere("talepler")} />
           {yoneticiMi && <MenuSatiri Ikon={History} etiket="İşlem geçmişi" ek={islemler.length} onClick={() => setPencere("islemler")} />}
-          {ogrenme && <MenuSatiri Ikon={BookOpen} etiket="Dersler" onClick={() => setPencere("dersler")} />}
-          {ogrenme && <MenuSatiri Ikon={Route} etiket="Ajan nasıl düşündü?" onClick={() => setPencere("dusunce")} />}
-          {ogrenme && <MenuSatiri Ikon={Braces} etiket="State (geliştirici)" onClick={() => setPencere("state")} />}
+          <MenuSatiri Ikon={Route} etiket="Ajan nasıl düşündü?" onClick={() => setPencere("dusunce")} />
           <div className="my-1.5 h-px bg-cizgi" />
-          <MenuSatiri Ikon={ogrenme ? Briefcase : GraduationCap} etiket={ogrenme ? "Uygulama moduna geç" : "Öğrenme moduna geç"} onClick={modDegistir} />
           <MenuSatiri Ikon={tema === "dark" ? Sun : Moon} etiket={tema === "dark" ? "Açık tema" : "Koyu tema"} onClick={temaDegistir} />
           <MenuSatiri
             Ikon={RotateCcw}
@@ -322,37 +310,9 @@ export function DarDuzen({ api, ogrenme, modDegistir, tema, temaDegistir, agac, 
         </Cekmece>
       )}
 
-      {pencere === "dersler" && (
-        <Cekmece key="dersler" baslik="Dersler" kapat={kapat} ham>
-          <div className="flex h-full min-h-0 flex-col">
-            <DerslerPaneli
-              dersler={DERSLER}
-              kavramlar={KAVRAMLAR}
-              ilerleme={ilerleme}
-              kisiAdi={(id) => harita.get(id)?.ad ?? id}
-              calisiyor={api.calisiyor || !hazir}
-              dene={(d) => {
-                kapat();
-                dene(d);
-              }}
-              sonraki={(d) => {
-                kapat();
-                sonraki(d);
-              }}
-            />
-          </div>
-        </Cekmece>
-      )}
-
       {pencere === "dusunce" && (
         <Cekmece key="dusunce" baslik="Ajan nasıl düşündü?" kapat={kapat}>
           <DusunceCizelgesi olaylar={api.aktif.turOlaylari} calisiyor={api.calisiyor} />
-        </Cekmece>
-      )}
-
-      {pencere === "state" && (
-        <Cekmece key="state" baslik="State" kapat={kapat} ham>
-          <StatePaneli state={api.aktif.state} sonDelta={api.aktif.sonDelta} sid={api.aktif.sid} />
         </Cekmece>
       )}
 

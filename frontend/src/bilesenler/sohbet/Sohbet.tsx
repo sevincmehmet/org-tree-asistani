@@ -1,11 +1,10 @@
 // Sohbet paneli (geniş ekran): başlık, mesajlar, okurken zıplamayan otomatik kaydırma, yazma alanı.
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowDown, ArrowUp, RotateCcw, Sparkles } from "lucide-react";
+import { ArrowDown, ArrowUp, RotateCcw, Route, Sparkles } from "lucide-react";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
-import type { AgacKisi, Islem, Talep } from "../../api/tipler";
+import type { AgacKisi, AgentAdi, Islem, Talep } from "../../api/tipler";
 import type { SohbetOgesi } from "../../durum/sohbet";
 import type { TaslakApi } from "../../durum/useTaslak";
-import type { AgentAdi } from "../../icerik/tipler";
 import { AGENT_BILGI } from "../../yardimci/agentBilgi";
 import type { Bahsedilen } from "../../yardimci/bahset";
 import type { KisiHaritasi } from "../../yardimci/org";
@@ -28,11 +27,13 @@ interface Props {
   kisiler: AgacKisi[];
   onayla: (id: string, k: boolean) => void;
   yeniOturum: () => void;
-  /** Uygulama modu: boş sohbette ders yerine bu öneriler gösterilir. */
-  oneriler?: string[];
+  /** Boş sohbette gösterilen hazır sorular. */
+  oneriler: string[];
+  dusunceAcik: boolean;
+  dusunceDegistir: () => void;
 }
 
-export function Sohbet({ agent, sohbet, calisiyor, hazir, harita, aktif, talepler, islemler = [], gonder, taslak, kisiler, onayla, yeniOturum, oneriler }: Props) {
+export function Sohbet({ agent, sohbet, calisiyor, hazir, harita, aktif, talepler, islemler = [], gonder, taslak, kisiler, onayla, yeniOturum, oneriler, dusunceAcik, dusunceDegistir }: Props) {
   const kaydirici = useRef<HTMLDivElement>(null);
   const alttaRef = useRef(true);
   const [yeniVar, setYeniVar] = useState(false);
@@ -74,7 +75,17 @@ export function Sohbet({ agent, sohbet, calisiyor, hazir, harita, aktif, taleple
           <p className="truncate text-[13.5px] font-semibold">{bilgi.ad}</p>
           <p className="truncate font-mono text-[11px] text-soluk">{agent}</p>
         </div>
-        <button type="button" onClick={yeniOturum} disabled={calisiyor} className="btn btn-hayalet btn-sm ml-auto" title="Bu agent için yeni oturum başlat">
+        <button
+          type="button"
+          aria-expanded={dusunceAcik}
+          aria-controls="dusunce"
+          onClick={dusunceDegistir}
+          className={`btn btn-sm ml-auto ${dusunceAcik ? "bg-vurgu-acik text-vurgu" : "btn-hayalet"}`}
+          title="Son mesajda ajanın hangi aracı neden çağırdığını adım adım göster"
+        >
+          <Route size={14} aria-hidden /> Nasıl düşündü?
+        </button>
+        <button type="button" onClick={yeniOturum} disabled={calisiyor} className="btn btn-hayalet btn-sm" title="Bu agent için yeni oturum başlat">
           <RotateCcw size={14} /> <span className="hidden sm:inline">Yeni oturum</span>
         </button>
       </header>
@@ -85,30 +96,22 @@ export function Sohbet({ agent, sohbet, calisiyor, hazir, harita, aktif, taleple
             <div className="mx-auto mt-8 flex max-w-sm flex-col items-center text-center">
               <AjanAvatari agent={agent} boyut={44} />
               <p className="mt-3 text-[15px] font-semibold">{bilgi.ad}</p>
-              {oneriler ? (
-                <>
-                  <p className="mt-1 text-[13px] text-soluk">Ne yapmak istersin? Bir öneri seç ya da aşağıya yaz.</p>
-                  <div className="mt-5 grid w-full gap-2">
-                    {oneriler.map((o) => (
-                      <button
-                        key={o}
-                        type="button"
-                        disabled={calisiyor || !hazir}
-                        onClick={() => yolla(o)}
-                        className="group flex items-center gap-3 rounded-xl border border-cizgi bg-panel px-3.5 py-2.5 text-left text-[13.5px] shadow-yumusak transition-colors hover:border-cizgi-guclu hover:bg-hover disabled:opacity-50"
-                      >
-                        <Sparkles size={14} className="shrink-0 text-vurgu" aria-hidden />
-                        <span className="flex-1">{o}</span>
-                        <ArrowUp size={14} className="rotate-45 text-soluk opacity-0 transition-opacity group-hover:opacity-100" aria-hidden />
-                      </button>
-                    ))}
-                  </div>
-                </>
-              ) : (
-                <p className="mt-1 text-[13px] leading-relaxed text-soluk">
-                  Bir dersi <strong className="text-metin">▶ Dene</strong> ile başlat ya da aşağıya bir mesaj yaz.
-                </p>
-              )}
+              <p className="mt-1 text-[13px] text-soluk">Ne yapmak istersin? Bir öneri seç ya da aşağıya yaz.</p>
+              <div className="mt-5 grid w-full gap-2">
+                {oneriler.map((o) => (
+                  <button
+                    key={o}
+                    type="button"
+                    disabled={calisiyor || !hazir}
+                    onClick={() => yolla(o)}
+                    className="group flex items-center gap-3 rounded-xl border border-cizgi bg-panel px-3.5 py-2.5 text-left text-[13.5px] shadow-yumusak transition-colors hover:border-cizgi-guclu hover:bg-hover disabled:opacity-50"
+                  >
+                    <Sparkles size={14} className="shrink-0 text-vurgu" aria-hidden />
+                    <span className="flex-1">{o}</span>
+                    <ArrowUp size={14} className="rotate-45 text-soluk opacity-0 transition-opacity group-hover:opacity-100" aria-hidden />
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 

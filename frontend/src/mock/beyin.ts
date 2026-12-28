@@ -1,7 +1,6 @@
 // Mock "model": mesajdaki anahtar kelimelere bakıp hangi tool'u çağıracağına karar verir.
 // Gerçekte bu kararı LLM verir; burada ders mesajlarının hepsini kapsayan basit kurallar var.
-import type { AgentAdi } from "../icerik/tipler";
-import type { AgacKisi, Json, JsonNesne } from "../api/tipler";
+import type { AgacKisi, AgentAdi, Json, JsonNesne } from "../api/tipler";
 import { VARSAYILAN_AGAC } from "../veri/org";
 import { etiketliIdler } from "../yardimci/bahset";
 import { agacOku } from "../yardimci/org";
