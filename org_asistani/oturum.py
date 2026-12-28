@@ -1,11 +1,12 @@
 """Oturum (session state) yardımcıları. İki agent da kullanır.
 
-State anahtarları (bkz. CONTRACT.md):
+State anahtarları:
     aktif_kullanici_id  giriş yapan kişi
     tasimalar           {calisan_id: yeni_yonetici_id}, oturuma özel değişiklikler
     agac                arayüzün çizdiği ağaç (etkin ağacın düz listesi)
     talep_ozeti         aktif kullanıcının talep/bildirim özeti (arayüzdeki Talepler ekranı)
     islem_gecmisi       bu oturumdaki yazma işlemleri (audit log), en yenisi SONDA
+    geri_al_kartlari    {çağrı id: işlem no}, açılan geri alma kartının hangi işlem için açıldığı
 """
 
 from . import kuyruk, org
@@ -97,6 +98,14 @@ def sahip_gorunumu(talep: dict) -> dict:
     t["bilgilendirilenler"] = [k for k in t.get("bilgilendirilenler", []) if k["id"] == org.IK_MUDURU]
     t["gecmis"] = [g for g in t.get("gecmis", []) if g["olay"] not in ("triyaj", "yonlendirildi")]
     return t
+
+
+def ekip_gorunumu(talep: dict, aktif: str, gorunur: set[str]) -> dict:
+    """Ekip listesindeki hali. İşin kime yönlendirildiğini onaylayan ve o kişiyi zaten görebilen yönetici görür."""
+    hedef = ((talep.get("yonlendirme") or {}).get("hedef") or {}).get("id")
+    if talep["sahip"]["id"] != aktif and (talep["onaylayan"]["id"] == aktif or hedef in gorunur):
+        return talep
+    return sahip_gorunumu(talep)
 
 
 def talep_ozeti(aktif: str) -> dict:

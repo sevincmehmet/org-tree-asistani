@@ -3,7 +3,7 @@
 Yetki kontrolü modele bırakılmıyor. Model kuralı unutsa bile callback tool'u
 çalıştırmadan engelliyor.
 
-Kapsam kuralı (bkz. CONTRACT.md):
+Kapsam kuralı:
     kapsam  = aktif kullanıcı + bütün alt ağacı       (üzerinde işlem yapabilir)
     görünür = kapsam + kendi yukarı zinciri            (kendi yöneticilerini bilir)
 
@@ -23,6 +23,21 @@ from . import kuyruk, org, oturum
 VARSAYILAN_KULLANICI = os.getenv("DEMO_KULLANICI", "e02")  # Teknoloji Direktörü
 
 
+# Kimseyi hedef almayan araçlar: ya aktif kullanıcının kendi verisini döner ya da görünürlüğü kendi süzer.
+# Burada olmayan ve aşağıda kuralı da yazılmamış bir araç çalışmaz; yeni araç ekleyen kuralını da yazmak zorunda.
+DENETIMSIZ_ARACLAR = frozenset({
+    "ben_kimim",
+    "calisan_ara",
+    "departman_agaci",
+    "onayimi_bekleyenler",
+    "ekibimin_talepleri",
+    "bildirimlerim",
+    "islem_gecmisi",
+})
+
+METIN_ARGUMANLARI = ("sorgu", "calisan_id", "yonetici_id", "yeni_yonetici_id", "calisan_id_1", "calisan_id_2", "departman_id")
+
+
 def oturumu_hazirla(callback_context: CallbackContext) -> None:
     """before_agent_callback: her turda varsayılan kullanıcıyı, güncel ağacı ve talep özetini state'e yazar."""
     oturum.hazirla(callback_context.state, VARSAYILAN_KULLANICI)
@@ -31,6 +46,25 @@ def oturumu_hazirla(callback_context: CallbackContext) -> None:
 
 def _reddet(mesaj: str, hedef_id: str | None = None) -> dict:
     return {"status": "reddedildi", "mesaj": mesaj, "hedef_id": hedef_id}
+
+
+def _geri_alma_kartini_sabitle(tool_context: ToolContext) -> int:
+    """"Son taşımayı geri al" kartı hangi işlem için açıldıysa onun numarası (0 = geri alınacak taşıma yok).
+
+    ADK onaydan sonra aynı çağrıyı baştan çalıştırır. Numara saklanmazsa kart açıkken yapılan başka bir
+    taşıma "son" olur ve kullanıcı görmediği işlemi onaylamış sayılır.
+    """
+    state = tool_context.state
+    cagri = getattr(tool_context, "function_call_id", None)
+    kartlar = state.get("geri_al_kartlari") or {}
+    if cagri in kartlar:
+        return kartlar[cagri]
+    islem = oturum.geri_alinacak_islem(state)
+    if islem is None:
+        return 0
+    if cagri:
+        state["geri_al_kartlari"] = {**kartlar, cagri: islem["no"]}
+    return islem["no"]
 
 
 def yetki_kontrolu(tool: BaseTool, args: dict[str, Any], tool_context: ToolContext) -> Optional[dict]:
@@ -46,7 +80,22 @@ def yetki_kontrolu(tool: BaseTool, args: dict[str, Any], tool_context: ToolConte
     def disarida(cid: str, kume: set[str]) -> bool:
         return cid in kisiler and cid not in kume
 
-    if tool.name == "ekibi_listele":
+    # Model bazen metin yerine liste gönderiyor; kimliği çözülemeyen istek araca ulaşmasın.
+    if any(ad in args and not isinstance(args[ad], str) for ad in METIN_ARGUMANLARI):
+        return _reddet("Kişi, departman ve arama değerleri metin olmalı.")
+
+    if tool.name in DENETIMSIZ_ARACLAR:
+        return None
+
+    if tool.name == "altimda_bul":
+        altimdakiler, disaridakiler = org.altinda_ara(args.get("sorgu", ""), aktif, kisiler)
+        if disaridakiler and not altimdakiler:
+            return _reddet(
+                "Bu kişi sizin alt ekibinizde değil. Sadece kendi altınızdaki kişilere yol çizebilirsiniz.",
+                disaridakiler[0] if len(disaridakiler) == 1 else None,
+            )
+
+    elif tool.name == "ekibi_listele":
         hedef = args.get("yonetici_id", "")
         if disarida(hedef, kapsam):
             return _reddet("Sadece kendi ekibinizin ve alt ekiplerinizin listesini görebilirsiniz.", hedef)
@@ -78,6 +127,8 @@ def yetki_kontrolu(tool: BaseTool, args: dict[str, Any], tool_context: ToolConte
             islem_no = int(args.get("islem_no") or 0)
         except (TypeError, ValueError):
             islem_no = 0
+        if not islem_no:
+            islem_no = args["islem_no"] = _geri_alma_kartini_sabitle(tool_context)
         islem = oturum.geri_alinacak_islem(tool_context.state, islem_no)
         if islem is not None:
             for kisi in (islem.get("kisi"), islem.get("eski_yonetici")):
@@ -89,11 +140,16 @@ def yetki_kontrolu(tool: BaseTool, args: dict[str, Any], tool_context: ToolConte
     elif tool.name == "talebi_karara_bagla":
         # Kararı sadece talebin onaylayanı verebilir (onaylayan, gönderilirken ağaçtan hesaplandı).
         talep = kuyruk.getir(args.get("talep_no", -1))
-        if talep is None:
+        # Ekibi dışındaki talep de "yok" cevabı alır: numara deneyerek kimin kime bağlı olduğu öğrenilmesin.
+        if talep is None or (aktif != talep["onaylayan"]["id"] and talep["sahip"]["id"] not in kapsam):
             return {"status": "bulunamadi", "mesaj": "Böyle bir talep yok."}
         onaylayan = talep["onaylayan"]
         if aktif != onaylayan["id"]:
             return _reddet(f"Bu talebi sadece onaylayanı ({onaylayan['ad']}) karara bağlayabilir.", onaylayan["id"])
         if talep["durum"] != "onay_bekliyor":
             return _reddet(f"Bu talep onay beklemiyor (durum: {talep['durum']}).", onaylayan["id"])
+
+    else:
+        return _reddet(f"{tool.name} için yetki kuralı tanımlı değil.")
+
     return None

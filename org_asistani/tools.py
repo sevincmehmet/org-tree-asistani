@@ -20,15 +20,6 @@ def _bulunamadi(neyi: str) -> dict:
     return {"status": "bulunamadi", "mesaj": f"{neyi} bulunamadı."}
 
 
-def _eslesir(sorgu: str, c: dict) -> bool:
-    s = org.normalize(sorgu)
-    return (
-        s in org.normalize(c["ad"])
-        or s in org.normalize(c["unvan"])
-        or s in org.normalize(DEPARTMANLAR[c["departman"]]["ad"])
-    )
-
-
 def ben_kimim(tool_context: ToolContext) -> dict:
     """Şu an konuşan (giriş yapmış) kullanıcının bilgilerini döner.
 
@@ -54,7 +45,7 @@ def calisan_ara(sorgu: str, tool_context: ToolContext) -> dict:
     kisiler = oturum.kisiler(tool_context.state)
     gorunur = org.gorunur(oturum.aktif_kullanici(tool_context.state), kisiler)
     # Görünmeyenler hiç sayılmaz: "bulunamadı" ile "var ama gizli" aynı cevabı alır, yoksa varlık sızar.
-    eslesenler = [cid for cid, c in kisiler.items() if _eslesir(sorgu, c) and cid in gorunur]
+    eslesenler = [cid for cid, c in kisiler.items() if org.eslesir(sorgu, c) and cid in gorunur]
     if not eslesenler:
         return _bulunamadi(f"Görebildiğiniz alanda '{sorgu}' ile eşleşen çalışan")
     return {"status": "ok", "sonuclar": [org.ozet(cid, kisiler) for cid in eslesenler]}
@@ -71,25 +62,9 @@ def altimda_bul(sorgu: str, tool_context: ToolContext) -> dict:
     """
     kisiler = oturum.kisiler(tool_context.state)
     aktif = oturum.aktif_kullanici(tool_context.state)
-    kapsam = org.kapsam(aktif, kisiler)
-
-    if sorgu.strip() in kisiler:
-        adaylar = [sorgu.strip()]
-    else:
-        s = org.normalize(sorgu)
-        adaylar = [cid for cid, c in kisiler.items() if s in org.normalize(c["ad"])]
-        if not adaylar:  # isimde yoksa unvan/departmanda dene
-            adaylar = [cid for cid, c in kisiler.items() if _eslesir(sorgu, c)]
-    if not adaylar:
-        return _bulunamadi(f"'{sorgu}' ile eşleşen çalışan")
-
-    altimdakiler = [cid for cid in adaylar if cid in kapsam]
+    altimdakiler, _ = org.altinda_ara(sorgu, aktif, kisiler)
     if not altimdakiler:
-        return {
-            "status": "reddedildi",
-            "mesaj": "Bu kişi sizin alt ekibinizde değil. Sadece kendi altınızdaki kişilere yol çizebilirsiniz.",
-            "hedef_id": adaylar[0],
-        }
+        return _bulunamadi(f"Alt ekibinizde '{sorgu}' ile eşleşen çalışan")
     if len(altimdakiler) > 1:
         return {
             "status": "error",
@@ -232,7 +207,16 @@ def islem_gecmisi(tool_context: ToolContext) -> dict:
     "Ne değişti?", "geçmiş", "bugün kimi taşıdık?", "hangi işlemler yapıldı?" gibi sorularda çağır.
     Her kaydın numarası (no) vardır; belirli bir işlemi geri almak için islemi_geri_al'a bu numara verilir.
     """
-    return {"status": "ok", "islemler": list(reversed(oturum.islemleri(tool_context.state)))}
+    state = tool_context.state
+    aktif = oturum.aktif_kullanici(state)
+    kapsam = org.kapsam(aktif, oturum.kisiler(state))
+
+    def gorebilir(islem: dict) -> bool:
+        # Oturumda hesap değişmiş olabilir: başkasının işlemi yalnız kendi ekibimle ilgiliyse görünür.
+        ilgililer = (islem["kisi"], islem["eski_yonetici"], islem["yeni_yonetici"])
+        return (islem["yapan"] or {}).get("id") == aktif or all(k["id"] in kapsam for k in ilgililer if k)
+
+    return {"status": "ok", "islemler": [i for i in reversed(oturum.islemleri(state)) if gorebilir(i)]}
 
 
 def islemi_geri_al(tool_context: ToolContext, islem_no: int = 0) -> dict:
@@ -341,5 +325,7 @@ def ekibimin_talepleri(tool_context: ToolContext) -> dict:
     "Ekibimin talepleri", "ekibimde kim izin aldı?" gibi isteklerde çağır.
     """
     state = tool_context.state
-    kapsam = org.kapsam(oturum.aktif_kullanici(state), oturum.kisiler(state))
-    return {"status": "ok", "talepler": kuyruk.listele(lambda t: t["sahip"]["id"] in kapsam)}
+    aktif, kisiler = oturum.aktif_kullanici(state), oturum.kisiler(state)
+    kapsam, gorunur = org.kapsam(aktif, kisiler), org.gorunur(aktif, kisiler)
+    talepler = kuyruk.listele(lambda t: t["sahip"]["id"] in kapsam)
+    return {"status": "ok", "talepler": [oturum.ekip_gorunumu(t, aktif, gorunur) for t in talepler]}

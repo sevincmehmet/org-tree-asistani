@@ -13,6 +13,12 @@ def normalize(metin: str) -> str:
     return metin.replace("İ", "i").replace("I", "ı").lower().strip()
 
 
+def eslesir(sorgu: str, c: dict) -> bool:
+    """Sorgu kişinin adında, unvanında ya da departmanında geçiyor mu?"""
+    s = normalize(sorgu)
+    return any(s in normalize(m) for m in (c["ad"], c["unvan"], DEPARTMANLAR[c["departman"]]["ad"]))
+
+
 def etkin_kisiler(tasimalar: dict | None = None) -> dict:
     """Temel verinin KOPYASINA oturumdaki taşımaları uygular ve yeni sözlüğü döner.
 
@@ -113,6 +119,24 @@ def gorunur(aktif_id: str, kisiler: dict) -> set[str]:
 
 
 IK_MUDURU = "e12"  # onaylanan her talep İK Müdürü'ne bilgi olarak gider
+
+
+def altinda_ara(sorgu: str, aktif_id: str, kisiler: dict) -> tuple[list[str], list[str]]:
+    """altimda_bul'un araması: (kapsamdaki eşleşmeler, kapsam dışında adıyla ya da id'siyle sorulanlar).
+
+    Hem guards.py hem araç kullanır, ikisi farklı kişiye bakamaz. Unvan ya da departmanla bulunan
+    kapsam dışı kişi ikinci listeye girmez: o unvanda kimin çalıştığı cevaptan öğrenilmesin.
+    """
+    icerde = kapsam(aktif_id, kisiler)
+    sorgu = sorgu.strip()
+    if sorgu in kisiler:
+        adaylar = [sorgu]
+    else:
+        s = normalize(sorgu)
+        adaylar = [cid for cid, c in kisiler.items() if s in normalize(c["ad"])] if s else []
+    if adaylar:
+        return [c for c in adaylar if c in icerde], [c for c in adaylar if c not in icerde]
+    return ([c for c in kisiler if c in icerde and eslesir(sorgu, kisiler[c])] if sorgu else []), []
 
 
 def onaylayan_bul(kisi_id: str, kisiler: dict) -> str | None:

@@ -18,7 +18,7 @@ from org_asistani import kuyruk, org, oturum, triyaj
 from org_asistani import tools as y  # yönetici tool'ları
 from org_asistani.agent import root_agent as yonetici_agent
 from org_asistani.data import CALISANLAR
-from org_asistani.guards import oturumu_hazirla, yetki_kontrolu
+from org_asistani.guards import DENETIMSIZ_ARACLAR, oturumu_hazirla, yetki_kontrolu
 from calisan_asistani import tools as c  # çalışan tool'ları
 from calisan_asistani.agent import root_agent as calisan_agent
 
@@ -75,7 +75,8 @@ assert y.calisan_ara("yokböylebiri", ctx("e02"))["status"] == "bulunamadi"
 
 s = y.altimda_bul("İrem", ctx("e02"))
 assert s["status"] == "ok" and ids(s["yol_yukaridan_asagi"]) == ["e02", "e09", "e11"]
-reddedildi(y.altimda_bul("İrem", ctx("e03")), "e11")  # Selin'in altında değil
+assert y.altimda_bul("İrem", ctx("e03"))["status"] == "bulunamadi"  # araç kendi başına da göstermez
+assert y.altimda_bul("", ctx("e02"))["status"] == "bulunamadi"
 
 assert ids(y.raporlama_zinciri("e04", ctx("e02"))["zincir_alttan_uste"]) == ["e03", "e02", "e01"]
 assert y.ekibi_listele("e02", ctx("e02"))["kisi_sayisi"] == 3
@@ -104,6 +105,25 @@ tasi = {"calisan_id": "e04", "yeni_yonetici_id": "e09"}
 reddedildi(yetki_kontrolu(tool("calisani_tasi"), tasi, ctx("e03")), "e09")
 assert yetki_kontrolu(tool("calisani_tasi"), tasi, ctx("e02")) is None
 reddedildi(yetki_kontrolu(tool("calisani_tasi"), {"calisan_id": "e02", "yeni_yonetici_id": "e14"}, ctx("e02")), "e02")
+# altimda_bul: adıyla ya da id'siyle sorulan kapsam dışı kişi reddedilir, araç hiç çalışmaz
+for sorgu in ("Kerem", " e16 "):
+    reddedildi(yetki_kontrolu(tool("altimda_bul"), {"sorgu": sorgu}, ctx("e03")), "e16")
+assert yetki_kontrolu(tool("altimda_bul"), {"sorgu": "Emre"}, ctx("e03")) is None
+# Unvanla sorunca o koltukta kimin oturduğu öğrenilmez: olmayan biriyle aynı cevap
+for sorgu in ("Satış Direktörü", "yokböylebiri"):
+    assert yetki_kontrolu(tool("altimda_bul"), {"sorgu": sorgu}, ctx("e03")) is None
+    assert y.altimda_bul(sorgu, ctx("e03"))["status"] == "bulunamadi"
+# Metin olmayan kimlik hata fırlatmaz, reddedilir
+for ad, args in (("ekibi_listele", {"yonetici_id": ["e14"]}), ("calisani_tasi", {"calisan_id": {}, "yeni_yonetici_id": "e09"}),
+                 ("altimda_bul", {"sorgu": None}), ("departman_agaci", {"departman_id": ["d-satis"]})):
+    reddedildi(yetki_kontrolu(tool(ad), args, ctx("e03")), None)
+# Kuralı yazılmamış araç çalışmaz; agent'taki her aracın ya kuralı var ya da açık listede adı
+reddedildi(yetki_kontrolu(tool("maas_goster"), {"calisan_id": "e04"}, ctx("e02")), None)
+ARAC_ADLARI = {getattr(t, "name", getattr(t, "__name__", None)) for t in yonetici_agent.tools}
+assert DENETIMSIZ_ARACLAR < ARAC_ADLARI
+for ad in ARAC_ADLARI:
+    assert "tanımlı değil" not in str(yetki_kontrolu(tool(ad), {}, ctx("e02"))), ad
+assert yonetici_agent.before_tool_callback is yetki_kontrolu
 # Var olmayan id'yi callback engellemez, tool "bulunamadi" der
 assert yetki_kontrolu(tool("ekibi_listele"), {"yonetici_id": "e99"}, ctx("e03")) is None
 assert y.ekibi_listele("e99", ctx("e03"))["status"] == "bulunamadi"
@@ -132,7 +152,7 @@ assert next(k for k in b.state["agac"] if k["id"] == "e04")["yonetici"] == "e03"
 assert CALISANLAR == ILK_VERI
 # Taşımadan sonra kapsam da değişir: Selin artık Emre'yi bulamaz (a oturumunda)
 a.state["aktif_kullanici_id"] = "e03"
-reddedildi(y.altimda_bul("Emre", a), "e04")
+reddedildi(yetki_kontrolu(tool("altimda_bul"), {"sorgu": "Emre"}, a), "e04")
 
 
 # Onay kapısı (require_confirmation)
@@ -242,8 +262,21 @@ r.state["aktif_kullanici_id"] = "e03"
 reddedildi(yetki_kontrolu(tool("islemi_geri_al"), {"islem_no": 0}, r), "e09")
 reddedildi(yetki_kontrolu(tool("islemi_geri_al"), {"islem_no": 1}, r), "e09")
 assert yetki_kontrolu(tool("islemi_geri_al"), {"islem_no": 9}, r) is None  # yok -> tool hatayı döner
+assert y.islem_gecmisi(r)["islemler"] == []  # hesap değişince ekibim dışındaki işlem görünmez
 r.state["aktif_kullanici_id"] = "e02"
+assert len(y.islem_gecmisi(r)["islemler"]) == 1
 assert yetki_kontrolu(tool("islemi_geri_al"), {}, r) is None
+
+# Kart #1 için açıldı, onaydan önce #2 yapıldı: onay yine #1'i geri alır
+kart = ctx("e02")
+kart.function_call_id = "cagri-1"
+y.calisani_tasi("e04", "e09", kart)
+args = {"islem_no": 0}
+assert yetki_kontrolu(tool("islemi_geri_al"), args, kart) is None and args["islem_no"] == 1
+y.calisani_tasi("e08", "e09", kart)
+args = {"islem_no": 0}  # ADK onaydan sonra çağrıyı modelin ilk argümanlarıyla tekrarlar
+assert yetki_kontrolu(tool("islemi_geri_al"), args, kart) is None and args["islem_no"] == 1
+assert y.islemi_geri_al(kart, **args)["geri_alinan"]["no"] == 1 and kart.state["tasimalar"] == {"e08": "e09"}
 
 
 async def geri_al_onay_testi():
@@ -362,9 +395,11 @@ try:
     assert [t["no"] for t in c.taleplerim(deniz)["talepler"]] == [no]
 
     # Yetki: yanlış onaylayan -> reddedildi, hedef_id gerçek onaylayan
-    for yanlis in (burak, selin, deniz):
+    for yanlis in (burak, deniz):
         reddedildi(yetki_kontrolu(tool("talebi_karara_bagla"), {"talep_no": no, "karar": "onay"}, yanlis), "e06")
-    assert yetki_kontrolu(tool("talebi_karara_bagla"), {"talep_no": 999, "karar": "onay"}, can)["status"] == "bulunamadi"
+    # Ekibi dışındaki talep, hiç olmayan taleple aynı cevabı alır
+    assert yetki_kontrolu(tool("talebi_karara_bagla"), {"talep_no": no, "karar": "onay"}, selin) == yetki_kontrolu(
+        tool("talebi_karara_bagla"), {"talep_no": 999, "karar": "onay"}, can)
     assert yetki_kontrolu(tool("talebi_karara_bagla"), {"talep_no": no, "karar": "onay"}, can) is None
     assert y.talebi_karara_bagla(no, "belki", can)["status"] == "error"
 
@@ -416,6 +451,10 @@ try:
     t3 = kuyruk.getir(no3)
     assert t3["yonlendirme"] == {"hedef": org.ozet("e06", K), "gerekce": "Backend ekibinin işi"}
     assert olaylar(t3) == ["gonderildi", "triyaj"]
+    # Kime yönlendirildiğini onaylayan ve o kişiyi görebilen yönetici görür, talep sahibi görmez
+    assert y.onayimi_bekleyenler(selin)["talepler"][0]["yonlendirme"]["hedef"]["id"] == "e06"
+    assert y.ekibimin_talepleri(burak)["talepler"][0]["yonlendirme"]["hedef"]["id"] == "e06"
+    assert y.ekibimin_talepleri(zeynep)["talepler"][0]["yonlendirme"] is None
     t3 = y.talebi_karara_bagla(no3, "onay", selin)["talep"]
     assert olaylar(t3) == ["gonderildi", "triyaj", "onaylandi", "ik_bilgilendirildi", "yonlendirildi"]
     assert ids(t3["bilgilendirilenler"]) == ["e12", "e06"]
