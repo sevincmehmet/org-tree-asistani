@@ -1,6 +1,6 @@
 // Mock tool'lar: backend'deki tool'ların dönüş şekillerini taklit eder.
 // Yetki kontrolü de burada, gerçekteki before_tool_callback gibi tool'dan ÖNCE yapılır.
-import type { AgacKisi, Json, JsonNesne } from "../api/tipler";
+import type { AgacKisi, Bildirim, Islem, Json, JsonNesne, KisiOzet, Talep } from "../api/tipler";
 import { DEPARTMANLAR, VARSAYILAN_AGAC } from "../veri/org";
 import { agacOku, altAgac, asagiYol, haritala, zincir } from "../yardimci/org";
 
@@ -14,7 +14,7 @@ type Arac = (state: JsonNesne, args: JsonNesne) => AracSonucu;
 const agacAl = (state: JsonNesne): AgacKisi[] => agacOku(state) ?? VARSAYILAN_AGAC;
 const aktifAl = (state: JsonNesne) => String(state.aktif_kullanici_id ?? "e02");
 
-export function kisi(agac: AgacKisi[], id: string): JsonNesne {
+export function kisi(agac: AgacKisi[], id: string): KisiOzet {
   const k = haritala(agac).get(id);
   return k ? { id: k.id, ad: k.ad, unvan: k.unvan, departman: k.departman } : { id, ad: id, unvan: "", departman: "" };
 }
@@ -27,20 +27,7 @@ const kapsamda = (state: JsonNesne, id: string) => altAgac(agacAl(state), aktifA
 const gorunur = (state: JsonNesne, id: string) =>
   kapsamda(state, id) || zincir(haritala(agacAl(state)), aktifAl(state)).includes(id);
 
-interface MockIslem {
-  no: number;
-  zaman: string;
-  tur: "tasima" | "geri_alma";
-  kisi: JsonNesne;
-  eski_yonetici: JsonNesne | null;
-  yeni_yonetici: JsonNesne;
-  yapan: JsonNesne | null;
-  geri_alindi: boolean;
-  geri_alan_no: number | null;
-  hedef_no: number | null;
-}
-
-const islemlerAl = (state: JsonNesne): MockIslem[] => (Array.isArray(state.islem_gecmisi) ? (state.islem_gecmisi as unknown as MockIslem[]) : []);
+const islemlerAl = (state: JsonNesne): Islem[] => (Array.isArray(state.islem_gecmisi) ? (state.islem_gecmisi as unknown as Islem[]) : []);
 
 /** Taşımayı uygular. Kişi temel verideki asıl yöneticisine dönüyorsa `tasimalar`'dan anahtar silinir. */
 function tasimaUygula(state: JsonNesne, c: string, y: string) {
@@ -51,9 +38,9 @@ function tasimaUygula(state: JsonNesne, c: string, y: string) {
   return { agac, tasimalar };
 }
 
-function islemEkle(state: JsonNesne, tur: MockIslem["tur"], k: JsonNesne, eski: JsonNesne | null, yeni: JsonNesne, yapan: JsonNesne, hedefNo: number | null = null) {
+function islemEkle(state: JsonNesne, tur: Islem["tur"], k: KisiOzet, eski: KisiOzet, yeni: KisiOzet, yapan: KisiOzet, hedefNo: number | null = null) {
   const onceki = islemlerAl(state);
-  const kayit: MockIslem = {
+  const kayit: Islem = {
     no: Math.max(0, ...onceki.map((i) => i.no)) + 1,
     zaman: simdi().replace("T", " ").slice(0, 16),
     tur,
@@ -69,29 +56,6 @@ function islemEkle(state: JsonNesne, tur: MockIslem["tur"], k: JsonNesne, eski: 
   return { liste, yeni: kayit };
 }
 
-type Kisi = JsonNesne;
-export interface MockTalep {
-  no: number;
-  zaman: string;
-  sahip: Kisi;
-  tur: string;
-  aciklama: string;
-  durum: "onay_bekliyor" | "onaylandi" | "reddedildi";
-  onaylayan: Kisi;
-  karar: { karar: "onay" | "red"; not: string; zaman: string; veren: Kisi } | null;
-  yonlendirme: { hedef: Kisi; gerekce: string } | null;
-  bilgilendirilenler: Kisi[];
-  gecmis: { zaman: string; olay: string; kisi_id: string }[];
-}
-export interface MockBildirim {
-  no: number;
-  zaman: string;
-  alici: Kisi;
-  talep_no: number;
-  tur: "onay_istegi" | "onaylandi" | "reddedildi" | "bilgi";
-  mesaj: string;
-  okundu: boolean;
-}
 
 const IK_MUDURU = "e12";
 const simdi = () => {
@@ -101,7 +65,7 @@ const simdi = () => {
 };
 const V = VARSAYILAN_AGAC;
 
-const depo: { talepler: MockTalep[]; bildirimler: MockBildirim[] } = {
+const depo: { talepler: Talep[]; bildirimler: Bildirim[] } = {
   talepler: [
     {
       no: 100,
@@ -142,10 +106,10 @@ const depo: { talepler: MockTalep[]; bildirimler: MockBildirim[] } = {
   ],
 };
 
-const talepJson = (t: MockTalep): JsonNesne => structuredClone(t) as unknown as JsonNesne;
-const bildirimJson = (b: MockBildirim): JsonNesne => ({ ...b }) as unknown as JsonNesne;
+const talepJson = (t: Talep): JsonNesne => structuredClone(t);
+const bildirimJson = (b: Bildirim): JsonNesne => ({ ...b });
 
-function bildir(alici: Kisi, talep_no: number, tur: MockBildirim["tur"], mesaj: string) {
+function bildir(alici: KisiOzet, talep_no: number, tur: Bildirim["tur"], mesaj: string) {
   const no = Math.max(0, ...depo.bildirimler.map((b) => b.no)) + 1;
   depo.bildirimler.push({ no, zaman: simdi(), alici, talep_no, tur, mesaj, okundu: false });
 }
@@ -269,6 +233,9 @@ export const ARACLAR: Record<string, Arac> = {
 
   ortak_yonetici: (state, { calisan_id_1, calisan_id_2 }) => {
     const agac = agacAl(state);
+    for (const id of [String(calisan_id_1), String(calisan_id_2)]) {
+      if (!kapsamda(state, id)) return red("Ortak yönetici sadece kendi alt ekibinizdeki kişiler için sorulabilir.", id);
+    }
     const h = haritala(agac);
     const z1 = zincir(h, String(calisan_id_1));
     const z2 = new Set(zincir(h, String(calisan_id_2)));
@@ -281,18 +248,18 @@ export const ARACLAR: Record<string, Arac> = {
     const c = String(calisan_id);
     const y = String(yeni_yonetici_id);
     if (c === aktifAl(state)) return red("Kendinizi taşıyamazsınız; bunu sizin yöneticiniz yapabilir.", c);
-    if (!kapsamda(state, c)) return red("Bu çalışanı taşıma yetkin yok.", c);
+    const eski = haritala(agac).get(c)?.yonetici;
+    if (!eski || !kapsamda(state, c)) return red("Bu çalışanı taşıma yetkin yok.", c);
     if (!kapsamda(state, y)) return red("Yeni yönetici senin kapsamında değil.", y);
     if (altAgac(agac, c).has(y)) return { cevap: { status: "error", mesaj: "Bu taşıma döngü oluşturur." } };
-    const eski = haritala(agac).get(c)?.yonetici ?? null;
     if (eski === y) return { cevap: { status: "error", mesaj: "Bu kişi zaten bu yöneticiye bağlı." } };
     const { agac: yeniAgac, tasimalar } = tasimaUygula(state, c, y);
-    const cevap = { status: "ok", calisan: kisi(agac, c), eski_yonetici: eski ? kisi(agac, eski) : null, yeni_yonetici: kisi(agac, y) };
+    const cevap = { status: "ok", calisan: kisi(agac, c), eski_yonetici: kisi(agac, eski), yeni_yonetici: kisi(agac, y) };
     const gecmis = islemEkle(state, "tasima", cevap.calisan, cevap.eski_yonetici, cevap.yeni_yonetici, kisi(agac, aktifAl(state)));
-    return { cevap, delta: { agac: yeniAgac as unknown as Json, tasimalar, islem_gecmisi: gecmis.liste as unknown as Json } };
+    return { cevap, delta: { agac: yeniAgac as unknown as Json, tasimalar, islem_gecmisi: gecmis.liste } };
   },
 
-  islem_gecmisi: (state) => ({ cevap: { status: "ok", islemler: [...islemlerAl(state)].reverse() as unknown as Json } }),
+  islem_gecmisi: (state) => ({ cevap: { status: "ok", islemler: [...islemlerAl(state)].reverse() } }),
 
   islemi_geri_al: (state, { islem_no }) => {
     const no = Number(islem_no ?? 0) || 0;
@@ -316,8 +283,8 @@ export const ARACLAR: Record<string, Arac> = {
     const gecmis = islemEkle(state, "geri_alma", kisi(agac, c), kisi(agac, String(simdiki)), kisi(agac, eski), kisi(agac, aktifAl(state)), hedef.no);
     const geriAlinan = gecmis.liste.find((i) => i.no === hedef.no)!;
     return {
-      cevap: { status: "ok", islem: gecmis.yeni as unknown as Json, geri_alinan: geriAlinan as unknown as Json },
-      delta: { agac: yeniAgac as unknown as Json, tasimalar, islem_gecmisi: gecmis.liste as unknown as Json },
+      cevap: { status: "ok", islem: gecmis.yeni, geri_alinan: geriAlinan },
+      delta: { agac: yeniAgac as unknown as Json, tasimalar, islem_gecmisi: gecmis.liste },
     };
   },
 
@@ -398,7 +365,7 @@ export const ARACLAR: Record<string, Arac> = {
     const onaylayan = kisi(agac, onaylayanId);
     // Triyaj agent'ı (agent→agent): izin dışı türlerde işi kimin üstleneceğini önerir. Çalışana DÖNMEZ.
     const yon = taslak.tur === "izin" ? null : triyaj(agac, sahipId, taslak.tur, taslak.aciklama);
-    const t: MockTalep = {
+    const t: Talep = {
       no,
       zaman,
       sahip,
@@ -431,5 +398,3 @@ export const ARACLAR: Record<string, Arac> = {
     };
   },
 };
-
-export const ONAYLI_ARACLAR = new Set(["calisani_tasi", "talebi_gonder", "talebi_karara_bagla", "islemi_geri_al"]);

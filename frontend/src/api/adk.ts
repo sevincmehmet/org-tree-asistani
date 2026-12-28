@@ -90,22 +90,6 @@ export function onayParcasi(onayId: string, onaylandi: boolean): Part {
   return { functionResponse: { id: onayId, name: ONAY_ARACI, response: { confirmed: onaylandi } } };
 }
 
-export function sendConfirmation(
-  istemci: AjanIstemcisi,
-  app: AgentAdi,
-  sessionId: string,
-  onayId: string,
-  onaylandi: boolean,
-  onEvent: (e: AdkEvent) => void,
-  signal?: AbortSignal,
-): Promise<void> {
-  return istemci.runSSE(
-    { appName: app, userId: KULLANICI_ID, sessionId, newMessage: { role: "user", parts: [onayParcasi(onayId, onaylandi)] }, streaming: true },
-    onEvent,
-    signal,
-  );
-}
-
 export const gercekIstemci: AjanIstemcisi = {
   mock: false,
   createSession,

@@ -26,7 +26,7 @@ export function AracGrubu({ araclar, harita, acikBasla }: { araclar: AracOgesi[]
   const [acik, setAcik] = useState(!!acikBasla);
   const calisan = araclar.find((a) => a.durum === "calisiyor");
   const sorunlu = araclar.find((a) => a.durum === "reddedildi" || a.durum === "iptal");
-  const ozet = calisan ? `${calisan.ad} çalışıyor…` : `${araclar.length} araç çalıştı`;
+  const ozet = calisan ? `${calisan.ad} çalışıyor…` : `${araclar.length} araç çağrısı`;
 
   return (
     <div className="pl-10">

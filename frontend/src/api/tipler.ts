@@ -73,17 +73,18 @@ export interface AjanIstemcisi {
   runSSE(govde: RunGovdesi, onEvent: (e: AdkEvent) => void, signal?: AbortSignal): Promise<void>;
 }
 
-export interface KisiOzet {
+// interface değil type: Json'a doğrudan atanabilsin.
+export type KisiOzet = {
   id: string;
   ad: string;
   unvan: string;
   departman: string;
-}
+};
 
 export type TalepDurumu = "onay_bekliyor" | "onaylandi" | "reddedildi";
 export type GecmisOlayi = "gonderildi" | "triyaj" | "onaylandi" | "reddedildi" | "ik_bilgilendirildi" | "yonlendirildi";
 
-export interface Talep {
+export type Talep = {
   no: number;
   zaman: string;
   sahip: KisiOzet;
@@ -95,11 +96,11 @@ export interface Talep {
   yonlendirme: { hedef: KisiOzet; gerekce: string } | null;
   bilgilendirilenler: KisiOzet[];
   gecmis: { zaman: string; olay: GecmisOlayi | string; kisi_id: string }[];
-}
+};
 
 export type BildirimTuru = "onay_istegi" | "onaylandi" | "reddedildi" | "bilgi";
 
-export interface Bildirim {
+export type Bildirim = {
   no: number;
   zaman: string;
   alici: KisiOzet;
@@ -107,7 +108,7 @@ export interface Bildirim {
   tur: BildirimTuru | string;
   mesaj: string;
   okundu: boolean;
-}
+};
 
 /** state.talep_ozeti: her turda before_agent_callback yazar (aktif kullanıcıya göre). */
 export interface TalepOzeti {
@@ -120,7 +121,7 @@ export interface TalepOzeti {
 export type IslemTuru = "tasima" | "geri_alma";
 
 /** state.islem_gecmisi içindeki bir kayıt (en yenisi SONDA). */
-export interface Islem {
+export type Islem = {
   no: number;
   zaman: string;
   tur: IslemTuru;
@@ -131,4 +132,4 @@ export interface Islem {
   geri_alindi: boolean;
   geri_alan_no: number | null;
   hedef_no: number | null;
-}
+};
