@@ -12,6 +12,20 @@ interface Props {
   ham?: boolean;
 }
 
+/** Kendi başlığı ve kapat düğmesi olan içerik için çıplak pencere (kişi profili). */
+export function TamPencere({ etiket, kapat, children }: { etiket: string; kapat: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (d && !d.open) d.showModal();
+  }, []);
+  return (
+    <dialog ref={ref} aria-label={etiket} onClose={kapat} onClick={(e) => e.target === e.currentTarget && ref.current?.close()} className="tam-pencere">
+      {children}
+    </dialog>
+  );
+}
+
 export function Cekmece({ baslik, kapat, children, yer = "alt", ham }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();

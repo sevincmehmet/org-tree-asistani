@@ -33,6 +33,8 @@ export interface DarAyar {
   alt: number;
   /** Şu an konuşulan kişiler: kalan boşlukta görünür tutulur. Boşsa genel görünüm. */
   hedefler: string[];
+  /** Artınca aynı hedefler için kadraj yeniden kurulur. */
+  tazele: number;
   /** Kutucuktan ilgili kişinin kartına uzanan ince bağ. */
   bag?: { id: string; renk: string } | null;
   /** Kutucuk açıkken ağaç düğmeleri gizlenir. */
@@ -245,7 +247,7 @@ export function OrgSema({ agac, aktif, kapsam, efekt, g, bekleyenler, tikla, sag
     bekleyenGorunur.current = null;
     cercevele(idler, ilkYerlesim.current);
     ilkYerlesim.current = false;
-  }, [darMi, boyut.g, hedefAnahtari, cercevele, aktif]);
+  }, [darMi, boyut.g, hedefAnahtari, dar?.tazele, cercevele, aktif]);
 
   const acKapa = useCallback(
     (id: string, acik: boolean) => {

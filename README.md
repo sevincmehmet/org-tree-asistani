@@ -4,7 +4,11 @@
 
 Google ADK ile yapılmış, iki yapay zeka ajanlı küçük bir organizasyon ağacı (org tree) uygulaması. Bir **Yönetici Asistanı** kimin nerede çalıştığını bulur, raporlama zincirini gösterir, ekip taşır ve gelen talepleri atar; bir **Çalışan Asistanı** ise çalışanın talebini dinler, taslak hazırlar ve onayla doğru yöneticiye iletir. Ajan her araç çağırdığında ağaç canlı olarak tepki verir: yol yanar, yetkisiz istek kırmızı titrer, önemli işlemler onay kartı bekler. Uygulamanın yanında 8 kısa ders var; her ders bir ADK kavramını bir restoran benzetmesiyle anlatıp "▶ Dene" ile ekranda gösterir.
 
-![Ekran görüntüsü](docs/ekran.png)
+![Geniş ekran: dersler, sohbet, ağaç ve zaman çizelgesi](docs/ekran.png)
+
+<img src="docs/ekran-dar.png" alt="Telefon genişliği: ağaç bütün ekranda, cevap alttaki kutucukta" width="320">
+
+*Görüntüler mock modundan: cevaplar hazır, kişiler uydurma.*
 
 ---
 
@@ -37,6 +41,8 @@ Uygulama gerçek bir org tree aracı; restoran sadece kavramları basitçe anlat
 - **İki ajan, tek ağaç:** `org_asistani` (Yönetici Asistanı) ve `calisan_asistani` (Çalışan Asistanı) aynı organizasyon üzerinde farklı rollerle çalışır.
 - **Hiyerarşik kapsam, "üstteki alttakini bulur":** Herkes kendini ve bütün alt ağacını görür, ayrıca kendi yönetici zincirini bilir. Kapsam dışındaki bir kişiye yapılan istek `before_tool_callback` tarafından reddedilir. *Arayüz gizler, kod engeller.*
 - **Canlı ağaç:** Araç sonuçları ağaca yansır. Arama yolu yukarıdan aşağı, raporlama zinciri aşağıdan yukarı yanar; reddedilen hedef kırmızı titrer; taşıma animasyonla yer değiştirir.
+- **Telefonda ağaç önde:** 1024 pikselden dar ekranda ağaç bütün ekranı kaplar. Yazma alanı altta durur, cevap onun üstünde bir kutucukta açılır. Üstte kimin gözünden baktığın yazar; dersler, talepler ve diğer paneller menüdedir.
+- **Kişiyi adıyla anma:** `@` yazarak (telefonda karta dokunarak da) mesaja kişi eklersin. Ekranda yalnız adı görünür, modele id'si de gider.
 - **Onay kartı:** Ekip taşıma, talep atama ve talep gönderme gibi işlemler sen onaylamadan çalışmaz.
 - **"Ajan nasıl düşündü" zaman çizelgesi:** Modelin hangi aracı hangi argümanla çağırdığı ve ne cevap aldığı adım adım görünür. Ayrıca State sekmesinde oturum hafızası izlenebilir.
 - **Mock modu:** `?mock=1` ile backend ve API anahtarı olmadan, hazır cevaplarla arayüz denenebilir.
@@ -200,7 +206,7 @@ org-tree-asistani/
 
 **Org Tree Assistant** is a small org-chart app built with Google ADK and two AI agents. The **Manager Assistant** (`org_asistani`) finds people, shows reporting chains, moves employees between teams and assigns incoming requests. The **Employee Assistant** (`calisan_asistani`) listens to an employee's request, drafts it and, after confirmation, routes it through an internal triage agent to the right manager. The live tree reacts to every tool call: paths light up, unauthorized targets shake red, risky actions wait for a confirmation card. Eight short in-app lessons explain each ADK concept with a restaurant analogy (manager assistant = head chef, employee assistant = waiter who never exposes the kitchen).
 
-Highlights: hierarchical permissions enforced in `before_tool_callback` ("the UI hides, the code blocks"), session state, human-in-the-loop via `require_confirmation`, agent-inside-a-tool with least privilege, a "how the agent thought" timeline, and a no-backend mock mode. The UI and lessons are in Turkish. All people in the data are fictional.
+Highlights: hierarchical permissions enforced in `before_tool_callback` ("the UI hides, the code blocks"), session state, human-in-the-loop via `require_confirmation`, agent-inside-a-tool with least privilege, a "how the agent thought" timeline, a no-backend mock mode, and a tree-first layout on narrow screens. The UI and lessons are in Turkish. All people in the data are fictional.
 
 **Run it**
 

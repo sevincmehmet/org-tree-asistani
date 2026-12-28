@@ -12,7 +12,7 @@ import { DERSLER, KAVRAMLAR } from "../../icerik/dersler";
 import type { AgentAdi, Ders } from "../../icerik/tipler";
 import { AGENT_BILGI } from "../../yardimci/agentBilgi";
 import type { Bahsedilen } from "../../yardimci/bahset";
-import { kapsamHesapla, type KisiHaritasi } from "../../yardimci/org";
+import { asagiYol, kapsamHesapla, zincir, type KisiHaritasi } from "../../yardimci/org";
 import type { BirlesikOzet } from "../../yardimci/talep";
 import type { Tema } from "../../yardimci/useTema";
 import { efektKisileri } from "../../viz/olayEslestir";
@@ -26,7 +26,7 @@ import { Mesajlar } from "../sohbet/Mesajlar";
 import { StatePaneli } from "../StatePaneli";
 import { TaleplerPaneli, type TalepBolumu } from "../talepler/TaleplerPaneli";
 import { YazmaAlani } from "../YazmaAlani";
-import { Cekmece } from "./Cekmece";
+import { Cekmece, TamPencere } from "./Cekmece";
 import { KimlikSeridi } from "./KimlikSeridi";
 import { Kutucuk } from "./Kutucuk";
 
@@ -69,6 +69,7 @@ export function DarDuzen({ api, ogrenme, modDegistir, tema, temaDegistir, agac, 
   const [pencere, setPencere] = useState<Pencere>(null);
   const [kapali, setKapali] = useState<string | null>(null); // kapatılan kutucuğun sorusu
   const [gecis, setGecis] = useState(0);
+  const [elle, setElle] = useState<{ idler: string[]; no: number }>({ idler: [], no: 0 }); // profilden istenen kadraj
   const [bolum, setBolum] = useState<TalepBolumu>("bekleyenler");
   const kapsam = useMemo(() => kapsamHesapla(agac, aktif), [agac, aktif]);
   const ben = harita.get(aktif) ?? agac[0];
@@ -97,12 +98,13 @@ export function DarDuzen({ api, ogrenme, modDegistir, tema, temaDegistir, agac, 
       const c = harita.get(String(bekleyenOnay.orijinal.args?.calisan_id));
       return [c?.id, c?.yonetici, String(bekleyenOnay.orijinal.args?.yeni_yonetici_id)].filter((x): x is string => !!x && harita.has(x));
     }
-    if (!kutucuk || !api.efekt) return [];
+    if (!kutucuk) return elle.idler;
+    if (!api.efekt) return [];
     const red = api.efekt.liste.find((e) => e.tur === "red");
     const idler = efektKisileri(api.efekt.liste);
     // Red'de iki uç birlikte görünsün: ben ve ulaşamadığım kişi.
     return red ? [...new Set([...idler, aktif])] : idler.slice(0, EN_COK_HEDEF);
-  }, [bekleyenOnay, kutucuk, api.efekt, harita, aktif]);
+  }, [bekleyenOnay, kutucuk, elle, api.efekt, harita, aktif]);
 
   // Taşıma onayı beklerken iki uç ağaçta açık ve belirgin olsun (kapalı dallar da açılır).
   const { yerelEfekt } = api;
@@ -133,6 +135,7 @@ export function DarDuzen({ api, ogrenme, modDegistir, tema, temaDegistir, agac, 
   const soruAnahtari = tur?.soru.anahtar;
   useEffect(() => {
     sec(null);
+    setElle((o) => (o.idler.length ? { idler: [], no: o.no + 1 } : o));
   }, [soruAnahtari, aktif, sec]);
 
   const tikla = useCallback(
@@ -159,7 +162,18 @@ export function DarDuzen({ api, ogrenme, modDegistir, tema, temaDegistir, agac, 
     kapat();
     void api.gonder(m);
   };
-  const seciliProfil = pencere === "profil" ? secili : undefined;
+  // Profilden kendi kartıma da geçilebilir; o yüzden "secili" değil g.secili.
+  const seciliProfil = pencere === "profil" && g.secili ? harita.get(g.secili) : undefined;
+  const kadrajla = (idler: string[]) => setElle((o) => ({ idler, no: o.no + 1 }));
+  const yolGoster = (id: string) => {
+    kapat();
+    const asagi = kapsam.kapsam.has(id);
+    const z = zincir(harita, aktif);
+    const yol = asagi ? asagiYol(harita, aktif, id) : z.slice(0, z.indexOf(id) + 1);
+    if (!yol || yol.length < 2) return;
+    api.yerelEfekt([{ tur: "yol", idler: yol, yon: asagi ? "asagi" : "yukari" }]);
+    kadrajla(yol);
+  };
 
   return (
     <main className="relative min-h-0 flex-1 overflow-hidden bg-panel-2">
@@ -174,7 +188,7 @@ export function DarDuzen({ api, ogrenme, modDegistir, tema, temaDegistir, agac, 
           bekleyenler={bekleyenler}
           tikla={tikla}
           sagBosluk={0}
-          dar={{ ust: SERIT_Y, alt, hedefler, bag, dugmeler: !kutucuk && !secili }}
+          dar={{ ust: SERIT_Y, alt, hedefler, tazele: elle.no, bag, dugmeler: !kutucuk && !secili }}
         />
       </div>
 
@@ -342,28 +356,29 @@ export function DarDuzen({ api, ogrenme, modDegistir, tema, temaDegistir, agac, 
         </Cekmece>
       )}
 
-      <AnimatePresence>
-        {seciliProfil && (
-          <div key="profil" className="absolute inset-0 z-40 bg-black/25" onClick={(e) => e.target === e.currentTarget && kapat()}>
-            <ProfilPaneli
-              kisi={seciliProfil}
-              agac={agac}
-              harita={harita}
-              aktif={aktif}
-              kapsam={kapsam}
-              talepler={[...ozet.hepsi.values()]}
-              kapat={kapat}
-              sec={(id) => sec(id, false)}
-              odakla={kapat}
-              yolGoster={kapat}
-              talepAc={() => setPencere("talepler")}
-              islemler={islemler}
-              geriAl={yoneticiMi ? (no) => sor(`#${no} numaralı işlemi geri al`) : undefined}
-              calisiyor={api.calisiyor}
-            />
-          </div>
-        )}
-      </AnimatePresence>
+      {seciliProfil && (
+        <TamPencere etiket={`${seciliProfil.ad} profili`} kapat={kapat}>
+          <ProfilPaneli
+            kisi={seciliProfil}
+            agac={agac}
+            harita={harita}
+            aktif={aktif}
+            kapsam={kapsam}
+            talepler={[...ozet.hepsi.values()]}
+            kapat={kapat}
+            sec={(id) => sec(id, false)}
+            odakla={(id) => {
+              kapat();
+              kadrajla([id]);
+            }}
+            yolGoster={yolGoster}
+            talepAc={() => setPencere("talepler")}
+            islemler={islemler}
+            geriAl={yoneticiMi ? (no) => sor(`#${no} numaralı işlemi geri al`) : undefined}
+            calisiyor={api.calisiyor}
+          />
+        </TamPencere>
+      )}
     </main>
   );
 }

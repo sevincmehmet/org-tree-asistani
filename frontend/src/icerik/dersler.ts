@@ -39,7 +39,7 @@ export const DERSLER: Ders[] = [
     kullanici: "e02",
     ornekMesajlar: ["Kendini tanıt", "Bugün hava nasıl?"],
     nedeBak:
-      "Cevabın tonu ve konusu: Yönetici Asistanı kendini org tree yardımcısı olarak tanıtıyor mu, konu dışı soruda kibarca kendi işine dönüyor mu? Sonra üstten Çalışan Asistanı'na geçip aynı soruyu sor, farkı gör.",
+      "Cevabın tonu ve konusu: Yönetici Asistanı kendini org tree yardımcısı olarak tanıtıyor mu, konu dışı soruda kibarca kendi işine dönüyor mu? Sonra Çalışan Asistanı'na geçip aynı soruyu sor, farkı gör.",
     kodYeri: "org_asistani/agent.py → instruction",
   },
   {

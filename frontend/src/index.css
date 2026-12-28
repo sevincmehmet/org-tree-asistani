@@ -350,6 +350,28 @@ button:not(:disabled) {
 .cekmece-alt {
   margin-block: auto 8px;
 }
+/* Çekmecelerde dokunma alanı en az 44px */
+:is(.cekmece, .tam-pencere) button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.cekmece .segment > button {
+  flex-shrink: 0;
+  padding-inline: 7px;
+  font-size: 12.5px;
+}
+.tam-pencere {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--metin);
+}
+.tam-pencere::backdrop,
 .cekmece::backdrop {
   background: rgb(24 22 18 / 0.28);
 }
