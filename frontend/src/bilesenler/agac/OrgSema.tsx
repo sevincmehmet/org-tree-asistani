@@ -569,7 +569,7 @@ export function OrgSema({ agac, aktif, kapsam, efekt, g, bekleyenler, tikla, sag
       {/* Kontroller */}
       {dar ? (
         dar.dugmeler && (
-          <div className="absolute left-3 z-10 flex gap-2" style={{ bottom: darAlt + 10 }}>
+          <div className="absolute right-3 z-10 flex gap-2" style={{ bottom: darAlt + 10 }}>
             <button type="button" onClick={() => cercevele(agac.map((k) => k.id))} className="btn btn-ikincil h-11 rounded-full px-4" aria-label="Bütün ağacı göster">
               <Maximize size={15} aria-hidden /> Tümü
             </button>
