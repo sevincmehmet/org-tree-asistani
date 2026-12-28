@@ -1,11 +1,9 @@
-// d3-hierarchy ile "tidy tree" yerleşimi (sadece hesap; çizim React'te).
 // Kompakt org şeması: bütün çocukları yaprak olan yöneticinin ekibi, altında dikey bir
 // yığın olarak dizilir. Böylece ağaç dar bir panele de okunur boyutta sığar.
 import { stratify, tree } from "d3-hierarchy";
 import type { AgacKisi } from "../api/tipler";
 
 export interface Olcu {
-  /** Kart genişliği / yüksekliği. */
   g: number;
   y: number;
   yatayAra: number;
@@ -14,7 +12,6 @@ export interface Olcu {
   yiginAra: number;
 }
 
-/** Geniş panel: avatar solda, yazılar sağında. */
 export const GENIS_OLCU: Olcu = { g: 216, y: 74, yatayAra: 28, dikeyAra: 56, yiginGirinti: 28, yiginAra: 12 };
 /** Dar/dikey ekran: avatar üstte, yazılar altında. Daha çok kişi yan yana, daha büyük yazıyla sığar. */
 export const DAR_OLCU: Olcu = { g: 152, y: 90, yatayAra: 12, dikeyAra: 38, yiginGirinti: 14, yiginAra: 22 };
@@ -47,7 +44,6 @@ export function duzenHesapla(agac: AgacKisi[], olcu: Olcu = GENIS_OLCU): Duzen {
     const u = ustu(k);
     if (u) cocuklar.set(u, [...(cocuklar.get(u) ?? []), k]);
   }
-  // Bütün çocukları yaprak olan (ve sanal kök olmayan) yöneticiler yığın sahibi olur.
   const yiginSahibi = new Set(
     [...cocuklar.entries()].filter(([u, cs]) => u !== SANAL && cs.every((c) => !cocuklar.has(c.id))).map(([u]) => u),
   );
@@ -126,10 +122,8 @@ export function dirsek(ust: Konum, alt: Konum, { g: KART_G, y: KART_Y, yiginGiri
   return `M ${ust.x} ${ay} V ${orta} H ${alt.x} V ${alt.y}`;
 }
 
-/** Yol animasyonu için yönlü çizgi: a'dan b'ye (biri diğerinin yöneticisi). */
 export function yonluDirsek(a: Konum, b: Konum, aUstte: boolean, olcu: Olcu = GENIS_OLCU): string {
   if (aUstte) return dirsek(a, b, olcu);
-  // Aşağıdan yukarı: aynı çizgiyi ters sırayla çiz.
   const [m, ...komutlar] = dirsek(b, a, olcu).split(/ (?=[VH])/);
   const sayilar = m.slice(2).split(" ").map(Number);
   let x = sayilar[0];

@@ -1,4 +1,4 @@
-// Mock tool'lar: backend'deki tool'ların dönüş şekillerini (CONTRACT.md) taklit eder.
+// Mock tool'lar: backend'deki tool'ların dönüş şekillerini taklit eder.
 // Yetki kontrolü de burada, gerçekteki before_tool_callback gibi tool'dan ÖNCE yapılır.
 import type { AgacKisi, Json, JsonNesne } from "../api/tipler";
 import { DEPARTMANLAR, VARSAYILAN_AGAC } from "../veri/org";
@@ -27,7 +27,6 @@ const kapsamda = (state: JsonNesne, id: string) => altAgac(agacAl(state), aktifA
 const gorunur = (state: JsonNesne, id: string) =>
   kapsamda(state, id) || zincir(haritala(agacAl(state)), aktifAl(state)).includes(id);
 
-// ---- v4: oturuma özel taşıma + işlem geçmişi (gerçekte oturum.py) ----
 interface MockIslem {
   no: number;
   zaman: string;
@@ -52,7 +51,6 @@ function tasimaUygula(state: JsonNesne, c: string, y: string) {
   return { agac, tasimalar };
 }
 
-/** Geçmişe kayıt ekler (yeni liste döner, state'i değiştirmez). hedefNo verilirse o kayıt geri alındı işaretlenir. */
 function islemEkle(state: JsonNesne, tur: MockIslem["tur"], k: JsonNesne, eski: JsonNesne | null, yeni: JsonNesne, yapan: JsonNesne, hedefNo: number | null = null) {
   const onceki = islemlerAl(state);
   const kayit: MockIslem = {
@@ -71,7 +69,6 @@ function islemEkle(state: JsonNesne, tur: MockIslem["tur"], k: JsonNesne, eski: 
   return { liste, yeni: kayit };
 }
 
-// ---- Paylaşılan talep / bildirim deposu (gerçekte talepler.json; iki agent'ın oturumları ortak kullanır) ----
 type Kisi = JsonNesne;
 export interface MockTalep {
   no: number;
@@ -158,7 +155,6 @@ function onaylayanBul(agac: AgacKisi[], sahipId: string): string {
   return haritala(agac).get(sahipId)?.yonetici ?? sahipId;
 }
 
-/** Arayüz için state özeti (gerçekte before_agent_callback her turda yazar). */
 export function talepOzeti(state: JsonNesne): JsonNesne {
   const aktif = aktifAl(state);
   return {
@@ -178,7 +174,6 @@ function triyaj(agac: AgacKisi[], sahipId: string, tur: string, aciklama: string
   return { hedef: departmanLideri(agac, dep), gerekce: `Açıklama ${DEPARTMANLAR[dep]?.ad ?? dep} ekibini işaret ediyor.` };
 }
 
-// ---- Metinden departman bulma (mock "dil anlama") ----
 const DEP_ANAHTAR: [RegExp, string][] = [
   [/yapay zeka|veri|\bai\b/, "d-ai"],
   [/frontend|ön yüz/, "d-fe"],
@@ -218,7 +213,6 @@ function departmanAgaci(state: JsonNesne, agac: AgacKisi[], dep: string): JsonNe
   return { ...dugum, toplam_calisan: tum.length, kisi_idleri: tum, alt_departmanlar: altlar };
 }
 
-// ---- Tool'lar ----
 export const ARACLAR: Record<string, Arac> = {
   ben_kimim: (state) => {
     const agac = agacAl(state);
@@ -298,7 +292,6 @@ export const ARACLAR: Record<string, Arac> = {
     return { cevap, delta: { agac: yeniAgac as unknown as Json, tasimalar, islem_gecmisi: gecmis.liste as unknown as Json } };
   },
 
-  // v4: işlem geçmişi (en yenisi önce) ve deterministik geri alma. Backend'deki kurallarla aynı.
   islem_gecmisi: (state) => ({ cevap: { status: "ok", islemler: [...islemlerAl(state)].reverse() as unknown as Json } }),
 
   islemi_geri_al: (state, { islem_no }) => {
@@ -423,7 +416,6 @@ export const ARACLAR: Record<string, Arac> = {
     };
     depo.talepler.push(t);
     if (onaylayanId === sahipId) {
-      // CEO: kendisi otomatik onaylı sayılır.
       t.durum = "onaylandi";
       t.karar = { karar: "onay", not: "Otomatik onay (en üst yönetici).", zaman, veren: sahip };
       t.gecmis.push({ zaman, olay: "onaylandi", kisi_id: sahipId }, { zaman, olay: "ik_bilgilendirildi", kisi_id: IK_MUDURU });

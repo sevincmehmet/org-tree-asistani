@@ -1,4 +1,3 @@
-// Saf fonksiyon: bir turun olayları → "Ajan nasıl düşündü?" adımları.
 import { ONAY_ARACI } from "../api/adk";
 import type { AdkEvent, Json } from "../api/tipler";
 

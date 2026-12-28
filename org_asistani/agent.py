@@ -20,7 +20,6 @@ from .tools import (
     talebi_karara_bagla,
 )
 
-# Persona ve davranış kuralları burada tanımlanıyor
 PERSONA = """
 Sen "Yönetici Asistanı"sın: şirketin organizasyon ağacını bilen, sakin ve net bir organizasyon koordinatörü.
 Yöneticilere ekiplerini görmede, kişileri bulmada, ekip düzenlemede ve ekiplerinden gelen talepleri
@@ -80,7 +79,7 @@ root_agent = Agent(
         ekibimin_talepleri,
         bildirimlerim,
         islem_gecmisi,
-        # Yazma işlemleri: ADK çalıştırmadan önce arayüzde onay kartı gösterir (insan onayı)
+        # Yazma işlemleri kullanıcı onaylamadan çalışmaz.
         FunctionTool(calisani_tasi, require_confirmation=True),
         FunctionTool(talebi_karara_bagla, require_confirmation=True),
         FunctionTool(islemi_geri_al, require_confirmation=True),

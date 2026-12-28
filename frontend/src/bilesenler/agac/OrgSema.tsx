@@ -1,5 +1,3 @@
-// 🌳 Şema: org chart. Derin seviyeler kapalı başlar, düğümde aç/kapa, Odak modu, pan/zoom,
-// seçilene/efekte otomatik ortalama ve CONTRACT'taki bütün v2 + v3 efektleri.
 import { AnimatePresence, motion } from "framer-motion";
 import { FoldVertical, Focus, Maximize, Minus, Plus, ScanSearch, UnfoldVertical } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as RPointerEvent } from "react";
@@ -23,7 +21,6 @@ interface Props {
   tikla: (id: string) => void;
   /** Sağdaki profil paneli açıkken kapladığı genişlik (ortalamada hesaba katılır). */
   sagBosluk: number;
-  /** Dar/dikey ekran: ağaç bütün ekranı kaplar, üstte ve altta başka öğeler durur. */
   dar?: DarAyar;
 }
 
@@ -31,13 +28,10 @@ export interface DarAyar {
   /** Üstte kimlik şeridinin, altta yazma alanı + kutucuğun kapladığı yükseklik (px). */
   ust: number;
   alt: number;
-  /** Şu an konuşulan kişiler: kalan boşlukta görünür tutulur. Boşsa genel görünüm. */
   hedefler: string[];
   /** Artınca aynı hedefler için kadraj yeniden kurulur. */
   tazele: number;
-  /** Kutucuktan ilgili kişinin kartına uzanan ince bağ. */
   bag?: { id: string; renk: string } | null;
-  /** Kutucuk açıkken ağaç düğmeleri gizlenir. */
   dugmeler: boolean;
 }
 
@@ -77,7 +71,6 @@ function kutuHesapla(duzen: Duzen, idler: string[]) {
   };
 }
 
-/** İki kart arasında kavisli kesikli "bilgi" çizgisi (hiyerarşi dışı). */
 function bilgiYolu(a: { x: number; y: number }, b: { x: number; y: number }, { g: KART_G, y: KART_Y }: Olcu) {
   const ax = a.x;
   const ay = a.y + KART_Y / 2;
@@ -107,7 +100,6 @@ export function OrgSema({ agac, aktif, kapsam, efekt, g, bekleyenler, tikla, sag
 
   const genislik = Math.max(200, boyut.g - (boyut.g > 640 ? sagBosluk : 0));
 
-  /** Programatik hareket: yumuşak geçişle. */
   const git = useCallback((d: Donusum) => {
     setYumusak(true);
     setDonusum(d);
@@ -148,7 +140,7 @@ export function OrgSema({ agac, aktif, kapsam, efekt, g, bekleyenler, tikla, sag
     (idler: string[], ortala = false) => {
       const b = kutuHesapla(duzen, idler);
       if (!b || !boyut.g) return;
-      if (durum.bilgi.length) b.y0 -= 64; // "bilgi" çizgisi kartların üstünden kavis yapar
+      if (durum.bilgi.length) b.y0 -= 64;
       const d = donusumRef.current;
       const kGerek = Math.min((genislik - PAY * 2) / (b.x1 - b.x0), (boyut.y - PAY * 2) / (b.y1 - b.y0));
       if (kGerek < d.k || ortala) {
@@ -167,7 +159,6 @@ export function OrgSema({ agac, aktif, kapsam, efekt, g, bekleyenler, tikla, sag
     [duzen, boyut, genislik, git, durum.bilgi.length],
   );
 
-  // İlk yerleşim + odak modu değişince otomatik yerleştir.
   const odakAnahtari = `${g.odak}-${g.odak ? odakId : ""}`;
   const sonOdak = useRef(odakAnahtari);
   useLayoutEffect(() => {
@@ -183,13 +174,11 @@ export function OrgSema({ agac, aktif, kapsam, efekt, g, bekleyenler, tikla, sag
     // eslint-disable-next-line react-hooks/exhaustive-deps -- efekt sadece ilk yerleşimde okunur
   }, [boyut, odakAnahtari, otomatik]);
 
-  // Seçim değişince seçileni görünür yap.
   useEffect(() => {
     if (g.secili && !darMi) gorunurYap([g.secili]);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- sadece seçim değişince
   }, [g.secili]);
 
-  // Yeni ajan efekti: efektin kişilerini görünür alana getir.
   useEffect(() => {
     if (!efekt || darMi) return;
     const t = setTimeout(() => gorunurYap(efektKisileri(efekt.liste)), 60);
@@ -197,7 +186,6 @@ export function OrgSema({ agac, aktif, kapsam, efekt, g, bekleyenler, tikla, sag
     // eslint-disable-next-line react-hooks/exhaustive-deps -- sadece yeni efektte
   }, [efekt?.nonce]);
 
-  // Aç/kapa sonrası açılan ekibi görünür yap.
   const bekleyenGorunur = useRef<string[] | null>(null);
   useEffect(() => {
     if (bekleyenGorunur.current && !darMi) {
@@ -257,7 +245,6 @@ export function OrgSema({ agac, aktif, kapsam, efekt, g, bekleyenler, tikla, sag
     [g],
   );
 
-  // Ctrl/⌘ + tekerlek (ya da trackpad kıstırma) yakınlaştırır, tekerlek kaydırır.
   useEffect(() => {
     const el = kutu.current;
     if (!el) return;
@@ -280,7 +267,6 @@ export function OrgSema({ agac, aktif, kapsam, efekt, g, bekleyenler, tikla, sag
     return () => el.removeEventListener("wheel", tekerlek);
   }, [kutu]);
 
-  // Sürükleyerek kaydırma
   const surukle = useRef<{ x: number; y: number; dx: number; dy: number; tasindi: boolean } | null>(null);
   const tasindiMi = useRef(false);
   const parmaklar = useRef(new Map<number, { x: number; y: number }>());
@@ -291,7 +277,6 @@ export function OrgSema({ agac, aktif, kapsam, efekt, g, bekleyenler, tikla, sag
     tasindiMi.current = false;
   };
   const hareket = (e: RPointerEvent) => {
-    // İki parmak: kıstırarak yakınlaştır.
     const onceki = parmaklar.current.get(e.pointerId);
     if (onceki && parmaklar.current.size === 2) {
       const diger = [...parmaklar.current].find(([id]) => id !== e.pointerId)![1];
@@ -351,7 +336,6 @@ export function OrgSema({ agac, aktif, kapsam, efekt, g, bekleyenler, tikla, sag
     [tikla],
   );
 
-  // Klavye: ↑ yönetici, ↓ ekibin ilki (gerekirse açar), ←/→ kardeşler, Enter/Space seç.
   const odakla = (id: string) => requestAnimationFrame(() => kutu.current?.querySelector<SVGGElement>(`[data-dugum="${id}"]`)?.focus());
   const tus = (e: KeyboardEvent, id: string) => {
     const k = duzen.konumlar.get(id)?.kisi;
@@ -410,7 +394,6 @@ export function OrgSema({ agac, aktif, kapsam, efekt, g, bekleyenler, tikla, sag
           }}
           onTransitionEnd={(e) => e.target === e.currentTarget && setYumusak(false)}
         >
-          {/* Dar ekran: kutucuktan konuşulan kişinin kartına bağ (kartların arkasında) */}
           {dar?.bag && duzen.konumlar.has(dar.bag.id) && (() => {
             const p = duzen.konumlar.get(dar.bag.id)!;
             const y0 = (boyut.y - darAlt - donusum.y) / donusum.k + 24;
@@ -431,7 +414,6 @@ export function OrgSema({ agac, aktif, kapsam, efekt, g, bekleyenler, tikla, sag
             );
           })()}
 
-          {/* Hiyerarşi çizgileri */}
           {duzen.kenarlar.map(({ ust, alt }) => {
             const a = duzen.konumlar.get(ust)!;
             const b = duzen.konumlar.get(alt)!;
@@ -451,7 +433,6 @@ export function OrgSema({ agac, aktif, kapsam, efekt, g, bekleyenler, tikla, sag
             );
           })}
 
-          {/* Yol animasyonu (aşağı ya da yukarı) */}
           {durum.yolKenarlari.map(({ a, b, sira }) => {
             const ka = duzen.konumlar.get(a);
             const kb = duzen.konumlar.get(b);
@@ -472,7 +453,6 @@ export function OrgSema({ agac, aktif, kapsam, efekt, g, bekleyenler, tikla, sag
             );
           })}
 
-          {/* v3: talep yukarı akar (sahip → onaylayan) */}
           {durum.akis.map((yol, j) =>
             yol.slice(1).map((ust, i) => {
               const alt = yol[i];
@@ -500,7 +480,6 @@ export function OrgSema({ agac, aktif, kapsam, efekt, g, bekleyenler, tikla, sag
             }),
           )}
 
-          {/* v3: onaylayan → İK kesikli "bilgi" çizgisi */}
           {durum.bilgi.map(({ a, b }) => {
             const ka = duzen.konumlar.get(a);
             const kb = duzen.konumlar.get(b);
@@ -568,7 +547,6 @@ export function OrgSema({ agac, aktif, kapsam, efekt, g, bekleyenler, tikla, sag
         </g>
       </svg>
 
-      {/* Kontroller */}
       {dar ? (
         dar.dugmeler && (
           <div className="absolute right-3 z-10 flex gap-2" style={{ bottom: darAlt + 10 }}>

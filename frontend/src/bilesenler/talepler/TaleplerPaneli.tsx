@@ -1,4 +1,3 @@
-// 📥 Talepler: Gönderdiklerim / Onayımı bekleyenler / Bildirimler (state.talep_ozeti + sohbetteki taze sonuçlar).
 import { motion } from "framer-motion";
 import { Bell, Check, Inbox, Info, RefreshCw, Send, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
@@ -69,7 +68,6 @@ export function TaleplerPaneli({ ozet, ozetVar, kullaniciAdi, calisiyor, hazir, 
     { id: "bildirimler", etiket: "Bildirimler", sayi: okunmamis, rozet: okunmamis > 0 },
   ];
 
-  // Vurgulanan talebe kaydır.
   const [sonVurgu, setSonVurgu] = useState<number | null>(null);
   useEffect(() => {
     if (vurguluTalep === null || vurguluTalep === sonVurgu) return;

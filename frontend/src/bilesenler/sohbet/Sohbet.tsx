@@ -1,4 +1,3 @@
-// Sohbet paneli (geniş ekran): başlık, mesajlar, okurken zıplamayan otomatik kaydırma, yazma alanı.
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowDown, ArrowUp, RotateCcw, Route, Sparkles } from "lucide-react";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
@@ -19,15 +18,12 @@ interface Props {
   harita: KisiHaritasi;
   aktif: string;
   talepler: Map<number, Talep>;
-  /** v4: işlem geçmişi (geri alma onay kartında hangi taşımanın çevrileceğini göstermek için). */
   islemler?: Islem[];
   gonder: (m: string, bahsedilen: Bahsedilen[]) => void;
   taslak: TaslakApi;
-  /** "@" ile önerilecek kişiler. */
   kisiler: AgacKisi[];
   onayla: (id: string, k: boolean) => void;
   yeniOturum: () => void;
-  /** Boş sohbette gösterilen hazır sorular. */
   oneriler: string[];
   dusunceAcik: boolean;
   dusunceDegistir: () => void;

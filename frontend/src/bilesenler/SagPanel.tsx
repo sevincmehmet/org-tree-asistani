@@ -1,4 +1,3 @@
-// Sağ panel: 🌳 Ağaç (Liste / Şema + Profil paneli) · 📥 Talepler.
 import { AnimatePresence, motion } from "framer-motion";
 import { Focus, History, Inbox, ListTree, Network, PanelRightClose, ShieldAlert, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -24,7 +23,6 @@ interface Props {
   g: AgacGorunumuApi;
   ozet: BirlesikOzet;
   ozetVar: boolean;
-  /** Verilirse başlıkta "paneli kapat" düğmesi çıkar (sadece lg+). */
   daralt?: () => void;
 }
 
@@ -38,7 +36,7 @@ export function SagPanel({ api, agac, aktif, harita, g, ozet, ozetVar, daralt }:
 
   const kapsam = useMemo(() => kapsamHesapla(agac, aktif), [agac, aktif]);
 
-  // 🕘 İşlem geçmişi (v4): sadece Yönetici Asistanı'nın oturumunda tutulur.
+  // Çalışan Asistanı'nın oturumunda işlem geçmişi yok.
   const yoneticiMi = api.aktifAgent === "org_asistani";
   const islemler = useMemo(() => (yoneticiMi ? islemGecmisiOku(api.aktif.state) : []), [yoneticiMi, api.aktif.state]);
   const geriAlinabilirSayi = islemler.filter(geriAlinabilir).length;
@@ -70,7 +68,6 @@ export function SagPanel({ api, agac, aktif, harita, g, ozet, ozetVar, daralt }:
     };
   }, [gecmisAcik]);
 
-  // Kişi başına onay bekleyen talep sayısı (bilinen talepler üzerinden).
   const bekleyenler = useMemo(() => {
     const m = new Map<string, number>();
     for (const t of ozet.hepsi.values()) if (t.durum === "onay_bekliyor") m.set(t.onaylayan.id, (m.get(t.onaylayan.id) ?? 0) + 1);
@@ -86,7 +83,6 @@ export function SagPanel({ api, agac, aktif, harita, g, ozet, ozetVar, daralt }:
     if (b === "bildirimler") setGorulen((s) => new Set([...s, ...ozet.bildirimler.map((x) => x.no)]));
   };
 
-  // Yerel etkileşimler (LLM çağrılmaz): seçim + yol önizleme.
   const { yerelEfekt } = api;
   const yolOnizle = useCallback(
     (id: string) => {
@@ -117,7 +113,6 @@ export function SagPanel({ api, agac, aktif, harita, g, ozet, ozetVar, daralt }:
     setVurguluTalep(no);
   };
 
-  // Ajan bir işlemi kodda engellediyse kısa bir uyarı göster (yerel tıklamalarda değil).
   const [uyari, setUyari] = useState<{ n: number; metin: string } | null>(null);
   const [sonNonce, setSonNonce] = useState(0);
   if (api.efekt && api.efekt.nonce !== sonNonce) {
@@ -160,7 +155,6 @@ export function SagPanel({ api, agac, aktif, harita, g, ozet, ozetVar, daralt }:
             <button key={id} type="button" role="tab" aria-selected={sekme === id} onClick={() => setSekme(id)} aria-label={etiket} title={etiket} className="max-sm:px-2">
               {sekme === id && <motion.span layoutId="sag-sekme" className="segment-zemin" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
               <Ikon size={14} className="relative" aria-hidden />
-              {/* Dar panelde sadece seçili sekmenin adı yazılır */}
               <span className={`relative ${sekme === id ? "" : "hidden @[480px]:inline"}`}>{etiket}</span>
               {id === "talepler" && okunmamis + bekleyenSayi > 0 && (
                 <span className="relative grid h-[18px] min-w-[18px] place-items-center rounded-full bg-vurgu px-1 text-[11px] font-semibold text-vurgu-metin tabular-nums" aria-label={`${okunmamis} okunmamış bildirim, ${bekleyenSayi} onay bekleyen`}>

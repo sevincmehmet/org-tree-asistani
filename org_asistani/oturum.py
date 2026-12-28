@@ -4,8 +4,8 @@ State anahtarları (bkz. CONTRACT.md):
     aktif_kullanici_id  giriş yapan kişi
     tasimalar           {calisan_id: yeni_yonetici_id}, oturuma özel değişiklikler
     agac                arayüzün çizdiği ağaç (etkin ağacın düz listesi)
-    talep_ozeti         aktif kullanıcının talep/bildirim özeti (arayüzün 📥 Talepler sekmesi)
-    islem_gecmisi       bu oturumdaki yazma işlemleri (audit log), en yenisi SONDA (bkz. CONTRACT v4)
+    talep_ozeti         aktif kullanıcının talep/bildirim özeti (arayüzdeki Talepler ekranı)
+    islem_gecmisi       bu oturumdaki yazma işlemleri (audit log), en yenisi SONDA
 """
 
 from . import kuyruk, org
@@ -37,8 +37,6 @@ def tasima_uygula(state, calisan_id: str, yeni_yonetici_id: str) -> dict:
     state["agac"] = org.agac_listesi(yeni)
     return yeni
 
-
-# ---------- İşlem geçmişi (audit log) ----------
 
 def islemleri(state) -> list[dict]:
     """Bu oturumun işlem geçmişi, en yenisi SONDA (state'teki sıra)."""
@@ -92,8 +90,7 @@ def geri_alinacak_islem(state, islem_no: int = 0) -> dict | None:
 def sahip_gorunumu(talep: dict) -> dict:
     """Talep sahibine gösterilecek hali: triyajın iç kararı (işi kime yönlendirdiği) çıkarılır.
 
-    Dar kapı ilkesi: garson, siparişi mutfakta hangi aşçının yaptığını müşteriye söylemez.
-    Talep sahibi; durumu, onaylayanı, kararı ve İK'ya bilgi gittiğini görür, yönlendirme hedefini görmez.
+    Talep sahibi durumu, onaylayanı, kararı ve İK'ya bilgi gittiğini görür, yönlendirme hedefini görmez.
     """
     t = dict(talep)
     t["yonlendirme"] = None

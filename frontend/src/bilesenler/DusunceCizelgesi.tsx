@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { AdkEvent } from "../api/tipler";
 import { ADIM_BILGI, adimlariCikar } from "../viz/adimlar";
 
-/** "Ajan nasıl düşündü?" — mevcut turun olaylarından renkli adım şeridi. */
 export function DusunceCizelgesi({ olaylar, calisiyor }: { olaylar: AdkEvent[]; calisiyor: boolean }) {
   const adimlar = useMemo(() => adimlariCikar(olaylar), [olaylar]);
   const [secili, setSecili] = useState<string | null>(null);

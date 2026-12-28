@@ -1,6 +1,5 @@
 import { useSyncExternalStore } from "react";
 
-/** Medya sorgusunu izler (ör. "(min-width: 1024px)"). */
 export function useMedya(sorgu: string): boolean {
   return useSyncExternalStore(
     (haber) => {

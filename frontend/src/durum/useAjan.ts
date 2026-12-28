@@ -1,4 +1,3 @@
-// Uygulama durumu: her agent için bir oturum, sohbet, tur olayları, ağaç efektleri.
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { gercekIstemci, KULLANICI_ID, listApps, onayParcasi } from "../api/adk";
 import type { AdkEvent, AgentAdi, AjanIstemcisi, JsonNesne, Part } from "../api/tipler";
@@ -103,7 +102,6 @@ export function useAjan() {
     istemciRef.current = istemci;
   });
 
-  // Açılışta backend'e ulaşılıyor mu? Ulaşılamazsa mock moda geç.
   useEffect(() => {
     if (baglanti !== "kontrol") return;
     const ctrl = new AbortController();
@@ -132,7 +130,6 @@ export function useAjan() {
     if (liste.length) setEfekt({ nonce: ++efektSayaci.current, app, liste });
   }, []);
 
-  /** Agent için oturum yoksa (ya da istenen kullanıcı farklıysa ve `yeni` ise) oluşturur. */
   // Giriş değiştirme PATCH'i bitmeden yeni tur başlarsa sunucu eski kullanıcıyla çalışır; önce onu bekle.
   const bekleyenYama = useRef<Promise<unknown> | null>(null);
 

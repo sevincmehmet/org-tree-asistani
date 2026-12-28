@@ -3,7 +3,7 @@
 Çalışan sadece KENDİ bilgisini ve kendi yöneticisini görür. Başka kimsenin bilgisini veren
 bir tool yok: verilmeyen bilgi sızdırılamaz (en az yetki).
 Talep önce state'te taslak olarak durur, kullanıcı onaylayınca ortak depoya gönderilir ve
-doğrudan yöneticisinin onayına düşer (bkz. CONTRACT.md v3).
+doğrudan yöneticisinin onayına düşer.
 """
 
 from google.adk.tools import ToolContext
@@ -86,9 +86,9 @@ async def talebi_gonder(tool_context: ToolContext) -> dict:
         except Exception:  # noqa: BLE001 - triyaj başarısız olsa da talep kaydedildi
             guncel = None
         if not (guncel or {}).get("yonlendirme"):
-            triyaj.kural_tabanli_yonlendirme(no)  # yedek plan: kural tabanlı yönlendirme
+            triyaj.kural_tabanli_yonlendirme(no)
 
-    if onaylayan_id == aktif:  # kök (Genel Müdür): üstü yok, kendi talebi otomatik onaylı
+    if onaylayan_id == aktif:  # Genel Müdür: üstü yok
         kuyruk.karara_bagla(no, "onay", "Üst yönetici yok: otomatik onay.", onaylayan, org.ozet(org.IK_MUDURU, kisiler))
         durum = "onaylandi"
     else:

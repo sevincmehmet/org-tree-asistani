@@ -1,4 +1,3 @@
-// Üst bar: tek satır, 1280px'de sarmaz. Dar ekranda ikincil eylemler "⋯" menüsüne taşınır.
 import { motion } from "framer-motion";
 import { ChevronsUpDown, Moon, MoreHorizontal, RotateCcw, Sun } from "lucide-react";
 import { useEffect, useRef, useState } from "react";

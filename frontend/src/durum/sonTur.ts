@@ -1,4 +1,3 @@
-// Saf fonksiyon: sohbetin son turu → dar ekran kutucuğunun ne göstereceği.
 import type { SohbetOgesi } from "./sohbet";
 
 type Oge<T extends SohbetOgesi["tur"]> = Extract<SohbetOgesi, { tur: T }>;
@@ -6,9 +5,7 @@ type Oge<T extends SohbetOgesi["tur"]> = Extract<SohbetOgesi, { tur: T }>;
 export interface SonTur {
   soru: Oge<"kullanici">;
   araclar: Oge<"arac">[];
-  /** Bekleyen ya da karara bağlanmış son onay isteği. */
   onay: Oge<"onay"> | null;
-  /** Kodun geri çevirdiği araç çağrısı (before_tool_callback). */
   red: Oge<"arac"> | null;
   /** Varsa onaydan SONRA gelen son cevap; onay yoksa turun son cevabı. */
   cevap: Oge<"asistan"> | null;

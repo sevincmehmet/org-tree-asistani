@@ -1,5 +1,3 @@
-// Profil paneli (sağdan kayar): kişi bilgisi, yöneticisi, doğrudan ekibi, kapsam durumu, talepleri.
-// Tamamen yerel: LLM çağrılmaz.
 import { motion } from "framer-motion";
 import { ArrowUpRight, Check, ChevronRight, Focus, Lock, Route, X } from "lucide-react";
 import { useEffect } from "react";
@@ -24,9 +22,7 @@ interface Props {
   odakla: (id: string) => void;
   yolGoster: (id: string) => void;
   talepAc: (no: number) => void;
-  /** v4: oturumun işlem geçmişi (en yenisi önce). */
   islemler?: Islem[];
-  /** Verilirse geri alınabilir kayıtlarda "Geri al" düğmesi çıkar (sohbete istek gönderir). */
   geriAl?: (no: number) => void;
   calisiyor?: boolean;
 }

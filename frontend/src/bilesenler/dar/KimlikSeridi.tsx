@@ -1,4 +1,3 @@
-// Dar ekranın üst şeridi: kimin gözünden bakıldığı her an belli. Dokununca hesap değişir.
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronsUpDown, Menu } from "lucide-react";
 import { useState } from "react";
@@ -22,7 +21,6 @@ export function KimlikSeridi({ ben, kisiler, degistir, kapali, menuAc, rozet, ge
   return (
     <header className="absolute inset-x-0 top-0 z-30 border-b border-cizgi bg-panel pt-[env(safe-area-inset-top)] shadow-yumusak">
       <div className="relative flex h-[68px] items-center gap-1 overflow-hidden pr-2 pl-2">
-        {/* Hesap değişince şeridin üstünden bir kez geçen sıcak dalga */}
         {gecis > 0 && <motion.span
           key={`dalga-${gecis}`}
           aria-hidden

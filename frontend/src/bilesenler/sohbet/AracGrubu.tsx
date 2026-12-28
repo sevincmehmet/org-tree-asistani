@@ -1,4 +1,3 @@
-// Bir turdaki ardışık tool çağrıları: "3 araç çalıştı ▸" — açılınca çipler.
 import { AnimatePresence, motion } from "framer-motion";
 import { Ban, Check, ChevronRight, CircleDashed, Clock, Loader2, SearchX, ShieldAlert, Wrench } from "lucide-react";
 import { useState } from "react";

@@ -2,7 +2,6 @@ import type { AgacKisi } from "../api/tipler";
 import { departmanRengi } from "../veri/org";
 import { basHarfler } from "../yardimci/agacGorunum";
 
-/** Baş harfli, departman renginde yuvarlak avatar. */
 export function Avatar({ kisi, boyut = 40 }: { kisi: Pick<AgacKisi, "ad" | "departman_id">; boyut?: number }) {
   const renk = departmanRengi(kisi.departman_id);
   return (

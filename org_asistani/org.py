@@ -13,8 +13,6 @@ def normalize(metin: str) -> str:
     return metin.replace("İ", "i").replace("I", "ı").lower().strip()
 
 
-# ---------- Oturuma özel ağaç ----------
-
 def etkin_kisiler(tasimalar: dict | None = None) -> dict:
     """Temel verinin KOPYASINA oturumdaki taşımaları uygular ve yeni sözlüğü döner.
 
@@ -54,8 +52,6 @@ def ozet(calisan_id: str, kisiler: dict) -> dict:
         "departman": DEPARTMANLAR[c["departman"]]["ad"],
     }
 
-
-# ---------- Ağaç algoritmaları ----------
 
 def dogrudan_ekip(yonetici_id: str, kisiler: dict) -> list[str]:
     return [cid for cid, c in kisiler.items() if c["yonetici"] == yonetici_id]
@@ -102,8 +98,6 @@ def asagi_yol(ust_id: str, alt_id: str, kisiler: dict) -> list[str]:
     return list(reversed(yol))
 
 
-# ---------- Kapsam (yetki) ----------
-
 def kapsam(aktif_id: str, kisiler: dict) -> set[str]:
     """Aktif kullanıcı + bütün alt ağacı. Bu kişiler üzerinde işlem yapabilir."""
     if aktif_id not in kisiler:
@@ -117,8 +111,6 @@ def gorunur(aktif_id: str, kisiler: dict) -> set[str]:
         return set()
     return kapsam(aktif_id, kisiler) | set(yukari_zincir(aktif_id, kisiler))
 
-
-# ---------- Onay akışı ----------
 
 IK_MUDURU = "e12"  # onaylanan her talep İK Müdürü'ne bilgi olarak gider
 
@@ -134,8 +126,6 @@ def onaylayan_bul(kisi_id: str, kisiler: dict) -> str | None:
         return None
     return kisiler[kisi_id]["yonetici"] or kisi_id
 
-
-# ---------- Departmanlar ----------
 
 def alt_departmanlar(departman_id: str) -> list[str]:
     return [did for did, d in DEPARTMANLAR.items() if d["ust"] == departman_id]

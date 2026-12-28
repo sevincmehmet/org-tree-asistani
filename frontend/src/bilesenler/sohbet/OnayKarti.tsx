@@ -1,4 +1,3 @@
-// İnsan onayı (HITL) karar kartı: ne olacak, kimi etkiler, Onayla (birincil) / Reddet (ikincil).
 import { motion } from "framer-motion";
 import { Check, ChevronRight, ShieldCheck, X } from "lucide-react";
 import { useState } from "react";

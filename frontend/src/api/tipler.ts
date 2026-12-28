@@ -1,4 +1,3 @@
-// ADK api_server'ın döndürdüğü şekiller (CONTRACT.md → "ADK HTTP protokolü").
 export type AgentAdi = "org_asistani" | "calisan_asistani";
 
 export type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
@@ -39,7 +38,6 @@ export interface AdkEvent {
   errorMessage?: string;
 }
 
-/** state.agac içindeki bir satır */
 export interface AgacKisi {
   id: string;
   ad: string;
@@ -75,9 +73,6 @@ export interface AjanIstemcisi {
   runSSE(govde: RunGovdesi, onEvent: (e: AdkEvent) => void, signal?: AbortSignal): Promise<void>;
 }
 
-// ---- v3: onay akışı (CONTRACT.md → "v3: Onay akışı + yeni arayüz") ----
-
-/** Tool cevaplarındaki kısa kişi şekli. */
 export interface KisiOzet {
   id: string;
   ad: string;
@@ -121,8 +116,6 @@ export interface TalepOzeti {
   bildirimler: Bildirim[];
   guncellendi: string | null;
 }
-
-// ---- v4: işlem geçmişi (CONTRACT.md → "v4: İşlem geçmişi + deterministik geri alma") ----
 
 export type IslemTuru = "tasima" | "geri_alma";
 

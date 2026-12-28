@@ -1,4 +1,3 @@
-// Mesaj listesi: balonlar, tur başına gruplanmış araç çipleri, karar kartı, yazıyor göstergesi.
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle } from "lucide-react";
 import { useMemo } from "react";
@@ -15,7 +14,6 @@ import { OnayKarti } from "./OnayKarti";
 type AracOgesi = Extract<SohbetOgesi, { tur: "arac" }>;
 type Blok = { tur: "oge"; oge: Exclude<SohbetOgesi, AracOgesi> } | { tur: "araclar"; anahtar: string; araclar: AracOgesi[] };
 
-/** Ardışık araç öğelerini tek grupta toplar. */
 function bloklara(sohbet: SohbetOgesi[]): Blok[] {
   const bloklar: Blok[] = [];
   for (const o of sohbet) {
@@ -65,7 +63,6 @@ export interface MesajlarProps {
   harita: KisiHaritasi;
   aktif: string;
   talepler: Map<number, Talep>;
-  /** v4: işlem geçmişi (geri alma onay kartında hangi taşımanın çevrileceğini göstermek için). */
   islemler?: Islem[];
   onayla: (id: string, k: boolean) => void;
 }

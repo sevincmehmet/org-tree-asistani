@@ -1,4 +1,3 @@
-// Onay isteğini insan diline çevirir: ne olacak, kimi etkiler. Hem sohbet kartı hem dar ekran kutucuğu kullanır.
 import type { Islem, JsonNesne, Talep } from "../api/tipler";
 import { hedefIslem } from "./islem";
 import type { KisiHaritasi } from "./org";

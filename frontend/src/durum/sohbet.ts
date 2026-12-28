@@ -1,4 +1,3 @@
-// Saf fonksiyon: ADK olayı → sohbet öğeleri (balonlar, tool çipleri, onay kartları).
 import { ONAY_ARACI } from "../api/adk";
 import type { AdkEvent, FunctionCall, JsonNesne } from "../api/tipler";
 import type { Bahsedilen } from "../yardimci/bahset";

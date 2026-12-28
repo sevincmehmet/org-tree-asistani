@@ -1,5 +1,4 @@
 {
-  // Çalıştır ve Hata Ayıkla paneli (⇧⌘D) → listeden seç → yeşil ▶
   // Python ortamı jollin-asistani projesiyle ortak (aynı paketler: google-adk)
   "version": "0.2.0",
   "configurations": [
@@ -30,7 +29,6 @@
       "type": "debugpy",
       "request": "launch",
       "module": "google.adk.cli",
-      // Jollin projesiyle aynı port: ikisini aynı anda çalıştırma
       "args": ["web", "--port", "8000", "--no-reload", "."],
       "python": "${workspaceFolder}/../jollin-asistani/.venv/bin/python",
       "cwd": "${workspaceFolder}",

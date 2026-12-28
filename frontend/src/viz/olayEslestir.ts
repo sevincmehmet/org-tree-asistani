@@ -1,5 +1,3 @@
-// Saf fonksiyon: bir ADK olayı → ağaç efektleri listesi (CONTRACT.md → "Olay → ağaç efekti", v2 + v3).
-// Yan etkisi yok; kolayca birim testi yazılabilir.
 import type { AdkEvent, Json, JsonNesne } from "../api/tipler";
 
 export type Efekt =
@@ -9,16 +7,11 @@ export type Efekt =
   | { tur: "nabiz"; idler: string[] }
   | { tur: "red"; id: string }
   | { tur: "tasima"; calisan: string; yeniYonetici: string }
-  /** v3: talep sahipten onaylayana doğru yukarı akar. */
   | { tur: "akis"; kaynak: string; hedef: string }
-  /** v3: onay → onaylayan yeşil ✓, onaylayan → İK kesikli "bilgi" çizgisi, bilgilendirilenler nabız. */
   | { tur: "onay"; onaylayan: string; bilgi: string[]; bilgilendirilenler: string[] }
-  /** v3: red → talep sahibinde kırmızı ✕ rozeti. */
   | { tur: "ret"; sahip: string }
-  /** v4: islemi_geri_al → kişide "↶ geri alındı" rozeti (taşıma efektiyle birlikte gelir). */
   | { tur: "geri"; id: string };
 
-/** Olayı yorumlamak için gereken küçük bağlam (ör. talebi gönderen = aktif kullanıcı). */
 export interface EslestirmeBaglami {
   aktif?: string;
 }
@@ -36,7 +29,6 @@ const kisiId = (d: Json | undefined): string | null => {
 const kisiIdleri = (d: Json | undefined): string[] =>
   Array.isArray(d) ? d.map(kisiId).filter((x): x is string => x !== null) : [];
 
-/** departman_agaci cevabındaki bütün kisi_idleri (alt departmanlar dahil). */
 function departmanIdleri(d: Json | undefined): string[] {
   const n = nesne(d);
   if (!n) return [];
@@ -45,7 +37,6 @@ function departmanIdleri(d: Json | undefined): string[] {
   return [...new Set([...kendi, ...altlar])];
 }
 
-/** Tek bir tool cevabını efekte çevirir. */
 export function cevaptanEfekt(arac: string, cevap: JsonNesne, baglam: EslestirmeBaglami = {}): Efekt[] {
   if (cevap.status === "reddedildi") {
     const hedef = typeof cevap.hedef_id === "string" ? cevap.hedef_id : null;
@@ -144,7 +135,6 @@ export function olayEslestir(olay: AdkEvent, baglam: EslestirmeBaglami = {}): Ef
   return parcalar.flatMap((p) => (p.functionResponse ? cevaptanEfekt(p.functionResponse.name, p.functionResponse.response ?? {}, baglam) : []));
 }
 
-/** Efektin dokunduğu bütün kişiler (ağaçta görünür kılmak için). */
 export function efektKisileri(liste: Efekt[]): string[] {
   const s = new Set<string>();
   for (const e of liste) {

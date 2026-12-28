@@ -1,23 +1,19 @@
-// Efekt listesini kişi bazında görsel duruma çevirir (Şema ve Liste görünümleri ortak kullanır).
 import type { KisiHaritasi } from "../yardimci/org";
 import { zincir } from "../yardimci/org";
 import type { Efekt } from "./olayEslestir";
 
 export interface EfektDurumu {
-  yol: Map<string, number>; // id → sıra
+  yol: Map<string, number>;
   yolKenarlari: { a: string; b: string; sira: number }[];
   vurgu: Set<string>;
   nabiz: Set<string>;
   red: Set<string>;
   ortak: Set<string>;
   lca: Set<string>;
-  /** v3: talep akışı (sahip → … → onaylayan), aşağıdan yukarı sıralı. */
   akis: string[][];
   onay: Set<string>;
   ret: Set<string>;
-  /** v3: onaylayan → İK kesikli bilgi çizgileri. */
   bilgi: { a: string; b: string }[];
-  /** v4: "↶ geri alındı" rozeti. */
   geri: Set<string>;
 }
 
@@ -91,7 +87,6 @@ export function efektDurumu(liste: Efekt[], harita?: KisiHaritasi): EfektDurumu 
   return d;
 }
 
-/** Liste görünümü için tek kelimelik efekt sınıfı (öncelik sırasıyla). */
 export type SatirEfekti = "red" | "ret" | "onay" | "lca" | "yol" | "vurgu" | "nabiz" | null;
 
 export function satirEfekti(d: EfektDurumu, id: string): SatirEfekti {

@@ -63,7 +63,7 @@ root_agent = Agent(
         ben_kimim,
         talep_taslagi_olustur,
         taslagi_goster,
-        # Yazma işlemi: ADK çalıştırmadan önce arayüzde onay kartı gösterir (insan onayı)
+        # Yazma işlemi kullanıcı onaylamadan çalışmaz.
         FunctionTool(talebi_gonder, require_confirmation=True),
         taleplerim,
         bildirimlerim,

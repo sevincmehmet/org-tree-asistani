@@ -14,7 +14,6 @@ const BOS: Durum = { metin: "", bahsedilen: [], otoBosluk: null };
 export function useTaslak() {
   const [d, setD] = useState<Durum>(BOS);
   const imlec = useRef(0);
-  /** Metin programla değişince imlecin gideceği yer (YazmaAlani uygular). */
   const hedefImlec = useRef<number | null>(null);
 
   const degis = useCallback((metin: string, konum: number) => {
@@ -57,7 +56,6 @@ export function useTaslak() {
   const imlecYaz = useCallback((n: number) => {
     imlec.current = n;
   }, []);
-  /** Bekleyen imleç konumunu bir kez verir. */
   const hedefImleciAl = useCallback(() => {
     const h = hedefImlec.current;
     hedefImlec.current = null;

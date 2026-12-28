@@ -1,4 +1,3 @@
-// Tek talep kartı: durum rozeti + yatay durum zaman çizelgesi (gecmis'ten) + onaylayan için hızlı eylemler.
 import { motion } from "framer-motion";
 import { ArrowRight, Check, Clock, X } from "lucide-react";
 import type { Talep, TalepDurumu } from "../../api/tipler";
@@ -28,7 +27,6 @@ interface Adim {
   durum: AdimDurumu;
 }
 
-/** gecmis + durum → 4 adımlı çizelge. */
 function adimlar(t: Talep): Adim[] {
   const bul = (olay: string) => t.gecmis.find((g) => g.olay === olay);
   const gonderildi = bul("gonderildi");
@@ -87,7 +85,6 @@ export function DurumCizelgesi({ talep }: { talep: Talep }) {
 
 interface Props {
   talep: Talep;
-  /** Onaylayan tarafında "Onayla / Reddet" hızlı eylemleri. */
   eylem?: { onayla: () => void; reddet: () => void; kapali: boolean };
   vurgulu?: boolean;
   sohbettenGuncel?: boolean;

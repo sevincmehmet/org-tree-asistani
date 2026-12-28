@@ -1,5 +1,3 @@
-// Dar/dikey ekran (< 1024px): ağaç bütün ekranı kaplar. Üstte kimlik, altta yazma alanı;
-// cevap yazma alanının üstünde kutucuk olarak açılır. Ayrı sohbet paneli yok, eski mesajlar "geçmiş"te.
 import { AnimatePresence } from "framer-motion";
 import { History, Inbox, MessagesSquare, Moon, Network, RotateCcw, Route, Sun, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -43,7 +41,6 @@ interface Props {
   ozetVar: boolean;
   islemler: Islem[];
   taslak: TaslakApi;
-  /** "@" ile önerilecek kişiler. */
   kisiler: AgacKisi[];
 }
 
@@ -58,9 +55,9 @@ function MenuSatiri({ Ikon, etiket, ek, onClick, kapali }: { Ikon: LucideIcon; e
 
 export function DarDuzen({ api, tema, temaDegistir, agac, harita, aktif, g, ozet, ozetVar, islemler, taslak, kisiler }: Props) {
   const [pencere, setPencere] = useState<Pencere>(null);
-  const [kapali, setKapali] = useState<string | null>(null); // kapatılan kutucuğun sorusu
+  const [kapali, setKapali] = useState<string | null>(null);
   const [gecis, setGecis] = useState(0);
-  const [elle, setElle] = useState<{ idler: string[]; no: number }>({ idler: [], no: 0 }); // profilden istenen kadraj
+  const [elle, setElle] = useState<{ idler: string[]; no: number }>({ idler: [], no: 0 });
   const [bolum, setBolum] = useState<TalepBolumu>("bekleyenler");
   const kapsam = useMemo(() => kapsamHesapla(agac, aktif), [agac, aktif]);
   const ben = harita.get(aktif) ?? agac[0];
@@ -83,7 +80,6 @@ export function DarDuzen({ api, tema, temaDegistir, agac, harita, aktif, g, ozet
     return () => ro.disconnect();
   }, []);
 
-  // Konuşulan kişiler: onay bekleniyorsa ondan etkilenenler, yoksa son ajan efektinin kişileri.
   const hedefler = useMemo(() => {
     if (bekleyenOnay?.orijinal.name === "calisani_tasi") {
       const c = harita.get(String(bekleyenOnay.orijinal.args?.calisan_id));
@@ -134,7 +130,6 @@ export function DarDuzen({ api, tema, temaDegistir, agac, harita, aktif, g, ozet
       const k = harita.get(id);
       if (!k) return;
       sec(id, false);
-      // Karta dokunmak kişiyi yazılan mesaja ekler.
       if (!api.calisiyor && !bekleyenOnay && id !== aktif) taslak.ekle(k);
     },
     [harita, sec, api.calisiyor, bekleyenOnay, aktif, taslak],

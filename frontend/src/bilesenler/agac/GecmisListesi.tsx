@@ -1,6 +1,4 @@
-// 🕘 İşlem geçmişi (CONTRACT v4): bu oturumdaki taşımalar ve geri almalar, en yenisi önce.
-// "↶ Geri al" doğrudan bir şey değiştirmez: sohbete "#N numaralı işlemi geri al" gönderir,
-// ajan islemi_geri_al'ı çağırır ve onay kartı yine sohbette çıkar. Asıl kural backend'de.
+// "Geri al" burada bir şey değiştirmez, sohbete istek yazar; yetki ve onay yine backend'de.
 import { Undo2 } from "lucide-react";
 import type { Islem } from "../../api/tipler";
 import { geriAlinabilir, islemDurumu } from "../../yardimci/islem";
@@ -15,7 +13,6 @@ function islemCumlesi(i: Islem): string {
 
 interface SatirProps {
   islem: Islem;
-  /** Verilmezse buton gösterilmez. */
   geriAl?: (no: number) => void;
   pasif?: boolean;
 }

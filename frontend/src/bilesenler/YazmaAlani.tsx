@@ -1,4 +1,3 @@
-// Yazma alanı: "@" ile kişi önerir, etiketleri çip gibi gösterir. Hem geniş sohbet hem dar ekran kullanır.
 import { ArrowUp } from "lucide-react";
 import { useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import type { AgacKisi } from "../api/tipler";
@@ -14,7 +13,6 @@ interface Props {
   kapali: boolean;
   yerTutucu: string;
   buyuk?: boolean;
-  /** Yazma kutusunun solundaki düğme (dar ekranda geçmiş). */
   sol?: ReactNode;
 }
 
@@ -38,7 +36,6 @@ export function YazmaAlani({ taslak, kisiler, gonder, kapali, yerTutucu, buyuk, 
   const acik = oneriler.length > 0 && !kapali;
   const vurgulu = Math.min(secili, oneriler.length - 1);
 
-  // Yükseklik içeriğe göre (en fazla ~5 satır); ayna aynı kaydırmayı izler.
   useLayoutEffect(() => {
     const el = girdi.current;
     if (!el) return;

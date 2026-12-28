@@ -1,6 +1,5 @@
-// Mock ADK istemcisi: backend olmadan arayüzü göstermek için CONTRACT.md'deki olay şekillerini
-// zamanlamasıyla birlikte üretir (functionCall → functionResponse → partial metin → son metin,
-// onaylı tool'larda adk_request_confirmation turu).
+// Mock ADK istemcisi: backend olmadan arayüzü göstermek için ADK'nın olaylarını
+// aynı sıra ve zamanlamayla üretir.
 import { ONAY_ARACI } from "../api/adk";
 import type { AdkEvent, AgentAdi, AjanIstemcisi, FunctionCall, Json, JsonNesne, Oturum, RunGovdesi } from "../api/tipler";
 import { VARSAYILAN_AGAC } from "../veri/org";
@@ -44,7 +43,6 @@ function oturumAl(sid: string): MockOturum {
 function baglamKur(o: MockOturum, emit: (e: AdkEvent) => void, signal?: AbortSignal): { baglam: Baglam; calistir: (ad: string, args: JsonNesne, id: string) => Promise<JsonNesne> } {
   const invocationId = yeniId("inv");
   // Gerçekte `agac` ilk turda before_agent_callback ile yazılır: ilk olayın stateDelta'sında gelir.
-  // v3: talep_ozeti de her turun başında (aktif kullanıcıya göre) yazılır.
   let ilkDelta: JsonNesne | null = { talep_ozeti: talepOzeti(o.state) };
   if (!o.state.agac) ilkDelta.agac = kopya(VARSAYILAN_AGAC) as unknown as Json;
   Object.assign(o.state, kopya(ilkDelta));
@@ -157,7 +155,6 @@ export const mockIstemci: AjanIstemcisi = {
   mock: true,
   async createSession(app, userId, state) {
     await bekle(120);
-    // Gerçek sunucudaki gibi: oturum açılırken `agac` YOK, ilk turda gelir.
     const o: MockOturum = { id: yeniId("mock"), app, userId, state: { aktif_kullanici_id: "e02", ...kopya(state) } };
     oturumlar.set(o.id, o);
     return oturumJson(o);

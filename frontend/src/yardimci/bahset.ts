@@ -37,16 +37,13 @@ export function parcala(metin: string, bahsedilen: Bahsedilen[] = []): Parca[] {
   return sonuc;
 }
 
-/** Modele giden metin: etiketler "Ad (id)" olur. */
 export const modelMetni = (metin: string, bahsedilen: Bahsedilen[] = []): string =>
   parcala(metin, bahsedilen)
     .map((p) => (p.tur === "kisi" ? `${p.kisi.ad} (${p.kisi.id})` : p.metin))
     .join("");
 
-/** "Ad (e14)" biçimindeki id'ler (sırayla). */
 export const etiketliIdler = (metin: string): string[] => [...metin.matchAll(/\((e\d+)\)/g)].map((m) => m[1]);
 
-/** İmleçten önce yazılmakta olan "@sorgu". Yoksa null. */
 export function yazilanSorgu(metin: string, imlec: number): { bas: number; sorgu: string } | null {
   const once = metin.slice(0, imlec);
   const m = once.match(/(^|[\s(])@([\p{L}]*(?: [\p{L}]*)?)$/u);

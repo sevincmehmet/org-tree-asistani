@@ -1,5 +1,5 @@
 // Mock "model": mesajdaki anahtar kelimelere bakıp hangi tool'u çağıracağına karar verir.
-// Gerçekte bu kararı LLM verir; burada ders mesajlarının hepsini kapsayan basit kurallar var.
+// Gerçekte bu kararı LLM verir.
 import type { AgacKisi, AgentAdi, Json, JsonNesne } from "../api/tipler";
 import { VARSAYILAN_AGAC } from "../veri/org";
 import { etiketliIdler } from "../yardimci/bahset";
@@ -8,18 +8,15 @@ import { departmanBul, departmanLideri } from "./araclar";
 
 export interface Baglam {
   state: JsonNesne;
-  /** Tool çağırır (functionCall + functionResponse olayları), cevabı döner. */
   cagir(ad: string, args: JsonNesne): Promise<JsonNesne>;
   /** Onaylı tool: onay isteği gönderir ve turu bitirir; karar gelince `devam` YENİ turun bağlamıyla çalışır (reddedilirse null). */
   onayli(ad: string, args: JsonNesne, devam: (cevap: JsonNesne | null, b: Baglam) => Promise<void>): Promise<void>;
-  /** Metni parça parça (partial) akıtır. */
   yaz(metin: string): Promise<void>;
 }
 
 const kucuk = (s: string) => s.toLocaleLowerCase("tr");
 const agacAl = (b: Baglam): AgacKisi[] => agacOku(b.state) ?? VARSAYILAN_AGAC;
 
-/** Mesajda geçen kişileri (ad ya da soyadla) geçiş sırasına göre bulur. */
 export function kisileriBul(metin: string, agac: AgacKisi[]): string[] {
   const m = kucuk(metin);
   const bulunan: { id: string; konum: number }[] = [];
@@ -85,7 +82,7 @@ async function yoneticiBeyni(metin: string, b: Baglam) {
     return;
   }
 
-  // v4: geri alma "taşı" kuralından ÖNCE bakılır ("son taşımayı geri al" bir taşıma isteği değildir).
+  // Geri alma "taşı" kuralından ÖNCE bakılır ("son taşımayı geri al" bir taşıma isteği değildir).
   if (/geri al|vazgeç|iptal et/.test(m)) {
     const no = Number(m.match(/#?\s*(\d+)/)?.[1]) || 0;
     await b.onayli("islemi_geri_al", { islem_no: no }, async (r, b) => {

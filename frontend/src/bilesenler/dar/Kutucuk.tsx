@@ -1,5 +1,3 @@
-// Dar ekranda cevap kutucuğu: yazma alanının üstünden açılır, içeriğine göre biçim alır
-// (düşünüyor · kısa cevap · liste · onay · kod engelledi · hata).
 import { motion } from "framer-motion";
 import { AlertTriangle, ArrowRight, Check, ShieldAlert, ShieldCheck, X } from "lucide-react";
 import type { AgacKisi, Islem, JsonNesne, Talep } from "../../api/tipler";
@@ -171,7 +169,6 @@ export function Kutucuk({ tur, calisiyor, harita, kapsam, aktif, talepler, islem
       transition={{ type: "spring", stiffness: 340, damping: 32 }}
       className={`origin-bottom overflow-hidden rounded-[20px] border bg-panel shadow-buyuk ${bekleyen ? "border-vurgu" : engellendi ? "border-tehlike" : "border-cizgi-guclu"}`}
     >
-      {/* Soru: kim yazdı, ne istedi */}
       <div className="flex items-start gap-2.5 pt-1 pr-1 pl-4">
         {soran && (
           <span className="mt-2.5">

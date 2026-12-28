@@ -1,9 +1,5 @@
 @import "tailwindcss";
 
-/*
- * Tasarım dili: sakin nötr yüzeyler, ince çizgiler, tek sıcak vurgu rengi (mercan/turuncu).
- * 8px ızgara · açık varsayılan · koyu = prefers-color-scheme ya da data-theme="dark".
- */
 :root {
   color-scheme: light;
   --zemin: #f6f6f4;
@@ -181,7 +177,6 @@ button:not(:disabled) {
 }
 
 @layer components {
-/* ---- Küçük bileşen sınıfları ---- */
 .kart {
   background: var(--panel);
   border: 1px solid var(--cizgi);
@@ -245,7 +240,6 @@ button:not(:disabled) {
   padding: 0;
 }
 
-/* Segment kontrol (sekmeler, agent seçici) */
 .segment {
   display: inline-flex;
   align-items: center;
@@ -326,7 +320,6 @@ button:not(:disabled) {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--vurgu) 20%, var(--panel));
 }
 
-/* ---- Dar ekran çekmeceleri (yerel <dialog>) ---- */
 .cekmece {
   width: min(100vw - 16px, 560px);
   max-width: none;

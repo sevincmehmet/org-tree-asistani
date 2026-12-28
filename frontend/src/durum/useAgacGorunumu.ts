@@ -1,5 +1,3 @@
-// İki ağaç görünümünün (Liste + Şema) ortak durumu: seçim, aç/kapa, odak modu.
-// Hepsi yerel: hiçbiri LLM'i çağırmaz.
 import { useCallback, useMemo, useState } from "react";
 import type { AgacKisi } from "../api/tipler";
 import { acilmasiGerekenler, atalar, cocuklariHesapla } from "../yardimci/agacGorunum";
@@ -15,11 +13,10 @@ function kayitliGorunum(): AgacGorunumuTuru {
   } catch {
     /* depolama kapalı olabilir */
   }
-  // Dar ekranda liste daha kullanışlı.
   return typeof window !== "undefined" && window.innerWidth < 640 ? "liste" : "sema";
 }
 
-type Ustune = Map<string, boolean>; // kullanıcının aç/kapa tercihleri (varsayılanın üstüne)
+type Ustune = Map<string, boolean>;
 
 function acikHesapla(agac: AgacKisi[], varsayilan: Set<string>, ustune: Ustune): Set<string> {
   const s = new Set(varsayilan);
@@ -27,7 +24,6 @@ function acikHesapla(agac: AgacKisi[], varsayilan: Set<string>, ustune: Ustune):
     if (acik) s.add(id);
     else s.delete(id);
   }
-  // Var olmayan id'leri at.
   const idler = new Set(agac.map((k) => k.id));
   return new Set([...s].filter((id) => idler.has(id)));
 }
@@ -60,7 +56,6 @@ export function useAgacGorunumu(agac: AgacKisi[], aktif: string, efekt: EfektPak
 
   const aktifAtalari = useMemo(() => atalar(agac, aktif), [agac, aktif]);
 
-  // Liste: ilk iki seviye + aktif kullanıcının zinciri açık.
   const listeVarsayilan = useMemo(() => {
     const s = new Set<string>([...aktifAtalari, aktif]);
     for (const kok of cocuklar.get("") ?? []) {
@@ -70,7 +65,6 @@ export function useAgacGorunumu(agac: AgacKisi[], aktif: string, efekt: EfektPak
     return s;
   }, [cocuklar, aktifAtalari, aktif]);
 
-  // Şema: sadece aktif kullanıcının zinciri ve kendisi açık (derin seviyeler kapalı).
   const semaVarsayilan = useMemo(() => new Set<string>([...aktifAtalari, aktif]), [aktifAtalari, aktif]);
 
   const listeAcik = useMemo(() => acikHesapla(agac, listeVarsayilan, listeUstune), [agac, listeVarsayilan, listeUstune]);
@@ -83,7 +77,6 @@ export function useAgacGorunumu(agac: AgacKisi[], aktif: string, efekt: EfektPak
     setSemaUstune((m) => new Map(m).set(id, acik));
   }, []);
 
-  /** Kişiyi seç ve her iki görünümde zincirini aç. */
   const sec = useCallback(
     (id: string | null, profilAc = true) => {
       setSecili(id);
@@ -110,7 +103,6 @@ export function useAgacGorunumu(agac: AgacKisi[], aktif: string, efekt: EfektPak
     }
   }, []);
 
-  /** Şemada her şeyi aç / varsayılana dön. */
   const hepsiniAc = useCallback(() => {
     setSemaUstune(new Map([...cocuklar.keys()].filter(Boolean).map((id) => [id, true])));
   }, [cocuklar]);

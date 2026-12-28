@@ -1,4 +1,3 @@
-// Talep / bildirim verisini güvenli okuma ve birleştirme (saf fonksiyonlar).
 // Kaynak: state.talep_ozeti (her turun başında yazılır) + bu oturumdaki tool cevapları (daha taze olabilir).
 import type { Bildirim, Json, JsonNesne, KisiOzet, Talep, TalepDurumu, TalepOzeti } from "../api/tipler";
 import type { SohbetOgesi } from "../durum/sohbet";
@@ -86,9 +85,7 @@ export function sohbettenTalepler(sohbet: SohbetOgesi[]): Map<number, Talep> {
 }
 
 export interface BirlesikOzet extends TalepOzeti {
-  /** Bilinen bütün talepler (özet + sohbet), no → talep. */
   hepsi: Map<number, Talep>;
-  /** Sohbetteki tool cevabı özetten daha yeni bilgi verdi mi? */
   sohbettenGuncellendi: Set<number>;
 }
 

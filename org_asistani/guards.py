@@ -1,7 +1,7 @@
 """Callback'ler: agent ve tool'lar çalışmadan önce devreye giren kontrol noktaları.
 
 Yetki kontrolü modele bırakılmıyor. Model kuralı unutsa bile callback tool'u
-çalıştırmadan engelliyor. "Arayüz gizler, kod engeller."
+çalıştırmadan engelliyor.
 
 Kapsam kuralı (bkz. CONTRACT.md):
     kapsam  = aktif kullanıcı + bütün alt ağacı       (üzerinde işlem yapabilir)
@@ -96,5 +96,4 @@ def yetki_kontrolu(tool: BaseTool, args: dict[str, Any], tool_context: ToolConte
             return _reddet(f"Bu talebi sadece onaylayanı ({onaylayan['ad']}) karara bağlayabilir.", onaylayan["id"])
         if talep["durum"] != "onay_bekliyor":
             return _reddet(f"Bu talep onay beklemiyor (durum: {talep['durum']}).", onaylayan["id"])
-
-    return None  # None = engel yok, tool normal çalışsın
+    return None

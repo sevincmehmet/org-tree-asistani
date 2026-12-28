@@ -8,7 +8,6 @@ interface Props {
   children: ReactNode;
   /** "ust": kimlik şeridinin altından iner. "alt": alttan çıkar. */
   yer?: "ust" | "alt";
-  /** İçerik kendi iç boşluğunu ve kaydırmasını yönetir. */
   ham?: boolean;
 }
 

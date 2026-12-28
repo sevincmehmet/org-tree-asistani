@@ -1,4 +1,3 @@
-// İşlem geçmişi (audit log) verisini güvenli okuma (saf fonksiyonlar). Kaynak: state.islem_gecmisi.
 import type { Islem, Json, JsonNesne, KisiOzet } from "../api/tipler";
 import { kisiOku } from "./talep";
 
@@ -46,6 +45,5 @@ export function hedefIslem(liste: Islem[], no: number): Islem | undefined {
   return liste.find((i) => i.no === no);
 }
 
-/** Bir kişiyle ilgili kayıtlar (taşınan, eski ya da yeni yönetici). */
 export const kisininIslemleri = (liste: Islem[], id: string) =>
   liste.filter((i) => i.kisi.id === id || i.eski_yonetici.id === id || i.yeni_yonetici.id === id);

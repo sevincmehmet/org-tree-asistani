@@ -10,7 +10,6 @@ function oku(): boolean {
   }
 }
 
-/** Geniş ekranda ağaç/talepler panelinin açık mı kapalı mı olduğu; tarayıcıda hatırlanır. */
 export function useSagPanel() {
   const [acik, setAcik] = useState(oku);
 

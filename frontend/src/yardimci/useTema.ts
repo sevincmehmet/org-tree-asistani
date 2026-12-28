@@ -13,7 +13,6 @@ function kayitliTema(): Tema | null {
   }
 }
 
-/** Sistem temasını izler; kullanıcı seçerse onu hatırlar. */
 export function useTema() {
   const [tema, setTema] = useState<Tema>(() => kayitliTema() ?? sistemTemasi());
 

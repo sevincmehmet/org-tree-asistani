@@ -1,11 +1,9 @@
-// Ağaç üzerinde saf yardımcılar: kapsam, zincir, yol. Hem arayüz hem mock kullanır.
 import type { AgacKisi, Json, JsonNesne } from "../api/tipler";
 
 export type KisiHaritasi = Map<string, AgacKisi>;
 
 export const haritala = (agac: AgacKisi[]): KisiHaritasi => new Map(agac.map((k) => [k.id, k]));
 
-/** state.agac'ı güvenli biçimde okur. */
 export function agacOku(state: JsonNesne | undefined): AgacKisi[] | null {
   const ham = state?.agac;
   if (!Array.isArray(ham) || ham.length === 0) return null;
@@ -19,7 +17,6 @@ export function agacOku(state: JsonNesne | undefined): AgacKisi[] | null {
   }));
 }
 
-/** Kişi + bütün alt ağacı. */
 export function altAgac(agac: AgacKisi[], id: string): Set<string> {
   const sonuc = new Set<string>([id]);
   let degisti = true;
@@ -63,7 +60,6 @@ export function kapsamHesapla(agac: AgacKisi[], aktif: string): Kapsam {
   return { kapsam: altAgac(agac, aktif), ustZincir: new Set(zincir(harita, aktif).slice(1)) };
 }
 
-/** Argüman değerini kısa gösterir; kişi id'lerini adla yazar. */
 export function degerGoster(v: Json, harita: KisiHaritasi): string {
   if (typeof v === "string") {
     const k = harita.get(v);

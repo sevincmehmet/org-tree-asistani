@@ -1,5 +1,3 @@
-// 🗂️ Liste: girintili gezgin ağacı. Aç/kapa, arama (eşleşmelere otomatik açılır),
-// klavye (↑↓ gez, → aç, ← kapat/üste çık, Enter seç, Home/End), kapsam ve efekt işaretleri.
 import { motion } from "framer-motion";
 import { ChevronRight, Lock, Search, X } from "lucide-react";
 import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
@@ -19,7 +17,6 @@ interface Props {
   g: AgacGorunumuApi;
   bekleyenler: Map<string, number>;
   tikla: (id: string) => void;
-  /** Yanında profil paneli açıkken unvanları gizle. */
   dar?: boolean;
 }
 
@@ -206,7 +203,6 @@ export function AgacListesi({ agac, aktif, kapsam, efekt, g, bekleyenler, tikla,
               }`}
               style={{ paddingLeft: 8 + s.seviye * 20 }}
             >
-              {/* Girinti kılavuz çizgileri */}
               {Array.from({ length: s.seviye }, (_, l) => (
                 <span key={l} aria-hidden className="absolute top-0 bottom-0 w-px bg-cizgi" style={{ left: 8 + l * 20 + 10 }} />
               ))}

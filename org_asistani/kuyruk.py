@@ -5,7 +5,7 @@ Demo için basit bir JSON dosyası (proje kökünde talepler.json):
 Gerçek sistemde bir veritabanı tablosu ya da mesaj kuyruğu olur.
 Depo oturumlar arası ORTAKTIR: Deniz'in gönderdiği talebi Can kendi oturumunda görür.
 
-Bir talebin yaşam döngüsü (bkz. CONTRACT.md v3):
+Bir talebin yaşam döngüsü:
     onay_bekliyor  -> çalışan gönderdi; onaylayan = ağaçtaki doğrudan yöneticisi
     onaylandi      -> onaylayan onayladı; İK (e12) + varsa yönlendirme hedefi bilgilendirildi
     reddedildi     -> onaylayan reddetti; talep sahibine gerekçeyle bildirildi
@@ -77,8 +77,6 @@ def _bildirim(veri: dict, alici: dict, talep_no: int, tur: str, mesaj: str) -> d
     veri["bildirimler"].append(kayit)
     return kayit
 
-
-# ---------- Talepler ----------
 
 def yeni_talep(sahip: dict, tur: str, aciklama: str, onaylayan: dict) -> dict:
     """Yeni talep ekler (durum onay_bekliyor, geçmiş: gonderildi). sahip/onaylayan: ortak `kisi` tipi."""
@@ -165,8 +163,6 @@ def karara_bagla(no, karar: str, not_: str, veren: dict, ik: dict) -> dict | Non
         _yaz(veri)
         return talep
 
-
-# ---------- Bildirimler ----------
 
 def bildirim_ekle(alici: dict, talep_no: int, tur: str, mesaj: str) -> dict:
     with _kilit:

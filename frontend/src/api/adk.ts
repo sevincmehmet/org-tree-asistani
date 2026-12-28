@@ -1,4 +1,3 @@
-// Gerçek ADK api_server istemcisi (fetch + ReadableStream ile SSE).
 import type { AgentAdi } from "../api/tipler";
 import type { AdkEvent, AjanIstemcisi, JsonNesne, Oturum, Part, RunGovdesi } from "./tipler";
 

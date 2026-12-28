@@ -1,6 +1,5 @@
 import type { AgentAdi } from "../api/tipler";
 
-/** Boş sohbette gösterilen öneriler. */
 export const ORNEK_SORULAR: Record<AgentAdi, string[]> = {
   org_asistani: [
     "Onayımı bekleyen talepler",

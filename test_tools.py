@@ -47,7 +47,7 @@ def reddedildi(sonuc, hedef_id="__herhangi"):
     return True
 
 
-# ---------------- 1) Saf algoritmalar ----------------
+# Saf algoritmalar
 assert org.yukari_zincir("e04", K) == ["e03", "e02", "e01"]
 assert len(org.tum_alt_ekip("e02", K)) == 9  # DFS
 assert org.ortak_yonetici("e04", "e10", K) == "e02"  # LCA
@@ -62,7 +62,7 @@ agac = org.departman_dugumu("d-genel", K)
 assert agac["toplam_calisan"] == 18 and len(agac["kisi_idleri"]) == 18
 assert {d["ad"]: d["toplam_calisan"] for d in agac["alt_departmanlar"]}["Teknoloji"] == 10
 
-# ---------------- 2) Yönetici tool'ları ----------------
+# Yönetici tool'ları
 s = y.calisan_ara("İREM", ctx("e02"))
 assert ids(s["sonuclar"]) == ["e11"]
 # Selin (e03) Backend'cileri göremez: sayıları bile dönmez, cevap "bulunamadı" ile aynı
@@ -86,7 +86,7 @@ assert y.departman_agaci(ctx("e02"))["agac"]["kisiler_gizli"] is True
 satis = json.dumps(y.departman_agaci(ctx("e03"), "d-satis")["agac"])
 assert "toplam_calisan" not in satis and "kisi_idleri" not in satis and "e14" not in satis, satis
 
-# ---------------- 3) Yetki (before_tool_callback) ----------------
+# Yetki (before_tool_callback)
 # Selin (e03): Satış ekibini listeleyemez, kendi ekibini listeler
 reddedildi(yetki_kontrolu(tool("ekibi_listele"), {"yonetici_id": "e14"}, ctx("e03")), "e14")
 assert yetki_kontrolu(tool("ekibi_listele"), {"yonetici_id": "e03"}, ctx("e03")) is None
@@ -105,13 +105,13 @@ reddedildi(yetki_kontrolu(tool("calisani_tasi"), {"calisan_id": "e02", "yeni_yon
 assert yetki_kontrolu(tool("ekibi_listele"), {"yonetici_id": "e99"}, ctx("e03")) is None
 assert y.ekibi_listele("e99", ctx("e03"))["status"] == "bulunamadi"
 
-# ---------------- 4) before_agent_callback ----------------
+# before_agent_callback
 bos = SimpleNamespace(state={})
 oturumu_hazirla(bos)
 assert bos.state["aktif_kullanici_id"] == "e02" and len(bos.state["agac"]) == 18
 assert set(bos.state["agac"][0]) == {"id", "ad", "unvan", "departman_id", "departman", "yonetici"}
 
-# ---------------- 5) Taşıma: oturuma özel, döngü yok ----------------
+# Taşıma: oturuma özel, döngü yok
 a, b = ctx("e02"), ctx("e02")
 oturumu_hazirla(a), oturumu_hazirla(b)
 assert y.calisani_tasi("e02", "e03", ctx("e01"))["status"] == "error"  # döngü: Burak, Selin'in altına
@@ -132,7 +132,7 @@ a.state["aktif_kullanici_id"] = "e03"
 reddedildi(y.altimda_bul("Emre", a), "e04")
 
 
-# ---------------- 6) Onay kapısı (require_confirmation) ----------------
+# Onay kapısı (require_confirmation)
 def onayli_tool(agent, ad):
     return next(t for t in agent.tools if getattr(t, "name", None) == ad)
 
@@ -166,7 +166,7 @@ async def onay_testleri():
     sonuc = await tasi_tool.run_async(args=tasi, tool_context=sahte)
     assert sonuc["status"] == "ok" and sahte.state["tasimalar"] == {"e04": "e09"}
 
-    # Talep tool'ları da onay kapısından geçer (karara_bagla'nın çalışan hâli bölüm 10'da)
+    # Talep tool'ları da onay kapısından geçer (karara_bagla'nın çalışan hâli aşağıda)
     for agent, ad, args in (
         (yonetici_agent, "talebi_karara_bagla", {"talep_no": 1, "karar": "onay"}),
         (calisan_agent, "talebi_gonder", {}),
@@ -178,7 +178,7 @@ async def onay_testleri():
 
 asyncio.run(onay_testleri())
 
-# ---------------- 6b) İşlem geçmişi + deterministik geri alma (v4) ----------------
+# İşlem geçmişi + deterministik geri alma
 g = ctx("e02")
 oturumu_hazirla(g)
 assert y.islem_gecmisi(g) == {"status": "ok", "islemler": []}
@@ -258,7 +258,7 @@ async def geri_al_onay_testi():
 
 asyncio.run(geri_al_onay_testi())
 
-# ---------------- 7) Çalışan tool'ları (taslak) ----------------
+# Çalışan tool'ları (taslak)
 emre = ctx("e04")
 bk = c.ben_kimim(emre)
 assert bk["kullanici"]["id"] == "e04" and bk["yoneticim"]["id"] == "e03"
@@ -267,7 +267,7 @@ assert c.talep_taslagi_olustur("tatil", "x", emre)["status"] == "error"  # geçe
 assert c.talep_taslagi_olustur("izin", "Cuma günü izin", emre)["taslak"] == {"tur": "izin", "aciklama": "Cuma günü izin"}
 assert c.taslagi_goster(emre)["taslak"]["tur"] == "izin"
 
-# ---------------- 8) Depo + onaylayan (saf) ----------------
+# Depo + onaylayan (saf)
 assert org.onaylayan_bul("e07", K) == "e06"  # doğrudan yönetici
 assert org.onaylayan_bul("e12", K) == "e01"
 assert org.onaylayan_bul("e01", K) == "e01"  # kök: kendisi (otomatik onay)
@@ -322,7 +322,7 @@ def gonder(kullanici_ctx, tur, aciklama):
 gercek_triyaj = triyaj.triyaja_gonder
 triyaj.triyaja_gonder = sahte_triyaj
 try:
-    # ---------------- 9) Mutlu yol: Deniz (e07) izin -> Can (e06) onaylar -> İK (e12) bilgi ----------------
+    # Mutlu yol: Deniz (e07) izin -> Can (e06) onaylar -> İK (e12) bilgi
     deniz, can, burak, selin, hakan = ctx("e07"), ctx("e06"), ctx("e02"), ctx("e03"), ctx("e12")
     sonuc = gonder(deniz, "izin", "15 Aralık Cuma 1 gün izin")
     assert set(sonuc) == {"status", "talep_no", "onaylayan", "durum"}, sonuc  # dar kapı
@@ -368,7 +368,7 @@ try:
     assert all(x["okundu"] for x in kuyruk.bildirimler("e12"))
     assert c.bildirimlerim(deniz)["bildirimler"][0]["tur"] == "onaylandi"
 
-    # ---------------- 10) Red yolu (notla) + onay kapısı çalışır hâli ----------------
+    # Red yolu (notla) + onay kapısı çalışır hâli
     no2 = gonder(deniz, "izin", "Pazartesi izin")["talep_no"]
 
     async def onayli_karar():
@@ -387,7 +387,7 @@ try:
     assert (son["talep_no"], son["tur"]) == (no2, "reddedildi") and "Sprint teslimi var" in son["mesaj"]
     assert (no2, "bilgi") not in bildirim_turleri("e12")  # redde İK'ya bilgi gitmez
 
-    # ---------------- 11) İzin dışı tür: triyaj yönlendirmesi + onayda hedefe bilgi ----------------
+    # İzin dışı tür: triyaj yönlendirmesi + onayda hedefe bilgi
     zeynep = ctx("e05")
     s3 = gonder(zeynep, "ekip_destegi", "Ödeme API'sinde backend desteği lazım")
     no3 = s3["talep_no"]
@@ -409,7 +409,7 @@ try:
     assert t4["yonlendirme"]["hedef"]["id"] == "e03" and olaylar(t4) == ["gonderildi", "triyaj"]
     assert asyncio.run(c.talebi_gonder(ctx("e04")))["status"] == "error"  # taslak yok
 
-    # ---------------- 12) e01 (kök): kendi talebi otomatik onaylı ----------------
+    # e01 (kök): kendi talebi otomatik onaylı
     ayse = ctx("e01")
     s5 = gonder(ayse, "izin", "Yıllık izin")
     assert s5["durum"] == "onaylandi" and s5["onaylayan"]["id"] == "e01"
@@ -421,7 +421,7 @@ try:
 finally:
     triyaj.triyaja_gonder = gercek_triyaj
 
-# ---------------- 13) talep_ozeti (before_agent_callback) ----------------
+# talep_ozeti (before_agent_callback)
 no6 = kuyruk.yeni_talep(org.ozet("e08", K), "izin", "Cuma", org.ozet("e06", K))["no"]
 for kullanici in ("e06", "e12"):
     st = SimpleNamespace(state={"aktif_kullanici_id": kullanici})

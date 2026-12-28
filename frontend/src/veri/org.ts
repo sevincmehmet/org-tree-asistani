@@ -44,7 +44,6 @@ export const VARSAYILAN_AGAC: AgacKisi[] = HAM.map(([id, ad, unvan, departman_id
   yonetici,
 }));
 
-/** Departman renkleri (ağaç kartları ve çipler). */
 export const DEPARTMAN_RENGI: Record<string, string> = {
   "d-genel": "#64748b",
   "d-tek": "#6366f1",

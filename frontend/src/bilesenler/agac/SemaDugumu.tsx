@@ -22,7 +22,6 @@ export interface DugumEfekti {
 interface Props {
   konum: Konum;
   olcu: Olcu;
-  /** Dar ekran kartı: avatar üstte, yazılar altında, büyük aç/kapa alanı. */
   dar?: boolean;
   gorunurluk: Gorunurluk;
   aktif: boolean;
@@ -111,7 +110,6 @@ function SemaDugumuHam({ konum, olcu, dar, gorunurluk, aktif, secili, efekt, non
           onKeyDown={(e) => tus(e, kisi.id)}
           className="agac-dugum cursor-pointer"
         >
-          {/* Klavye odak halkası */}
           <rect className="odak-halka" x={-4} y={-4} width={KART_G + 8} height={KART_Y + 8} rx={R + 4} fill="none" stroke="var(--vurgu)" strokeWidth={2} opacity={0} />
           {aktif && <rect x={-3} y={-3} width={KART_G + 6} height={KART_Y + 6} rx={R + 3} fill="none" stroke="var(--vurgu)" strokeWidth={dar ? 3 : 1.5} strokeOpacity={dar ? 1 : 0.55} />}
           <rect
@@ -151,7 +149,6 @@ function SemaDugumuHam({ konum, olcu, dar, gorunurluk, aktif, secili, efekt, non
             />
           )}
 
-          {/* Hesap değişince yeni "Sen" kartında bir kez yayılan halka */}
           {aktif && dar && (
             <motion.rect
               key={`sen-${kisi.id}`}
@@ -183,7 +180,6 @@ function SemaDugumuHam({ konum, olcu, dar, gorunurluk, aktif, secili, efekt, non
             </>
           ) : (
             <>
-          {/* Avatar */}
           <circle cx={34} cy={KART_Y / 2} r={19} fill={renk} fillOpacity={0.16} />
           <text x={34} y={KART_Y / 2 + 4.5} textAnchor="middle" style={{ fill: renk, fontSize: 13, fontWeight: 700, letterSpacing: 0.3 }}>
             {basHarfler(kisi.ad)}
@@ -270,7 +266,6 @@ function SemaDugumuHam({ konum, olcu, dar, gorunurluk, aktif, secili, efekt, non
           )}
         </g>
 
-        {/* Aç/kapa: ayrı bir düğme (kartın sağ alt köşesi) */}
         {ekipSayisi > 0 && (
           <g
             role="button"

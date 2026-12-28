@@ -1,11 +1,9 @@
-// Kapatılmış bir panelin yerinde kalan ince şerit (sadece lg+). Tıklayınca panel geri açılır.
 import { PanelRightOpen, type LucideIcon } from "lucide-react";
 
 interface Props {
   etiket: string;
   Ikon: LucideIcon;
   ac: () => void;
-  /** Şeritte gösterilecek küçük sayı (ör. bekleyen talepler). */
   rozet?: number;
 }
 
