@@ -19,7 +19,6 @@ from google.adk.runners import InMemoryRunner
 from google.genai import types
 
 from . import kuyruk, org
-from .debug import dur
 from .data import CALISANLAR, DEPARTMANLAR
 from .model import gemini_model
 
@@ -60,7 +59,6 @@ def yonlendirme_kaydet(talep_no: int, hedef_id: str, gerekce: str) -> dict:
         hedef_id: İşi üstlenmesi gereken kişinin (genelde ekip liderinin) çalışan id'si.
         gerekce: Kısa gerekçe.
     """
-    if dur(11): breakpoint()  # 🔴 11: İÇERİDEKİ triyaj ajanı karar verdi; Call Stack'te talebi_gonder → triyaja_gonder → run_async görünür
     talep = kuyruk.getir(talep_no)
     if talep is None:
         return {"status": "error", "mesaj": f"#{talep_no} numaralı talep yok."}

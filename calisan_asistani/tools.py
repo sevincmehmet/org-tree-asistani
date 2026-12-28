@@ -9,7 +9,6 @@ doğrudan yöneticisinin onayına düşer (bkz. CONTRACT.md v3).
 from google.adk.tools import ToolContext
 
 from org_asistani import kuyruk, org, oturum
-from org_asistani.debug import dur
 
 
 def ben_kimim(tool_context: ToolContext) -> dict:
@@ -78,7 +77,6 @@ async def talebi_gonder(tool_context: ToolContext) -> dict:
 
     sahip, onaylayan = org.ozet(aktif, kisiler), org.ozet(onaylayan_id, kisiler)
     tur, aciklama = taslak["tur"], taslak["aciklama"]
-    if dur(10): breakpoint()  # 🔴 10: onaylayan = org.onaylayan_bul → ağaçtan hesaplandı (model seçmedi)
     no = kuyruk.yeni_talep(sahip, tur, aciklama, onaylayan)["no"]
 
     # İzin dışı türlerde triyaj agent'ı işi kimin üstleneceğini önerir (agent'tan agent'a).
@@ -105,7 +103,6 @@ async def talebi_gonder(tool_context: ToolContext) -> dict:
     oturum.talep_ozetini_yaz(state)
 
     # Dönecek alanları KOD seçiyor: triyajın önerdiği kişi ve gerekçesi çalışana dönmez.
-    if dur(12): breakpoint()  # 🔴 12: kuyruk.getir(no)["yonlendirme"] dolu ama çalışana DÖNMÜYOR: dönüşü kod seçiyor
     return {"status": "ok", "talep_no": no, "onaylayan": onaylayan, "durum": durum}
 
 

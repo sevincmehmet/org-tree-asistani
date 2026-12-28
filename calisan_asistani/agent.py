@@ -5,7 +5,6 @@ from google.adk.agents.callback_context import CallbackContext
 from google.adk.tools import FunctionTool
 
 from org_asistani import oturum
-from org_asistani.debug import dur
 from org_asistani.model import gemini_model
 
 from .tools import (
@@ -22,7 +21,6 @@ VARSAYILAN_KULLANICI = os.getenv("CALISAN_DEMO_KULLANICI", "e04")  # Emre, Front
 
 def oturumu_hazirla(callback_context: CallbackContext) -> None:
     """before_agent_callback: her turda varsayılan kullanıcıyı, güncel ağacı ve talep özetini state'e yazar."""
-    if dur(1): breakpoint()  # 🔴 1: (Çalışan Asistanı) model çalışmadan önce state
     oturum.hazirla(callback_context.state, VARSAYILAN_KULLANICI)
     return None
 

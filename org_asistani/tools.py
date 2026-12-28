@@ -13,7 +13,6 @@ import json
 from google.adk.tools import ToolContext
 
 from . import kuyruk, org, oturum
-from .debug import dur
 from .data import DEPARTMANLAR
 
 
@@ -99,7 +98,6 @@ def altimda_bul(sorgu: str, tool_context: ToolContext) -> dict:
         }
 
     hedef = altimdakiler[0]
-    if dur(4): breakpoint()  # 🔴 4: adaylar → kapsam süzgeci → tek hedef; yolu MODEL değil org.asagi_yol hesaplayacak
     return {
         "status": "ok",
         "hedef": org.ozet(hedef, kisiler),
@@ -210,7 +208,6 @@ def calisani_tasi(calisan_id: str, yeni_yonetici_id: str, tool_context: ToolCont
             "mesaj": "Döngü oluşur: bir kişi kendisinin ya da kendi alt ekibindeki birinin altına taşınamaz.",
         }
     eski = kisiler[calisan_id]["yonetici"]
-    if dur(5): breakpoint()  # 🔴 5: buraya geldiysen kullanıcı onay kartında "Onayla" dedi (yetki 2. durakta geçti)
     if eski == yeni_yonetici_id:
         return {"status": "error", "mesaj": "Bu kişi zaten bu yöneticiye bağlı."}
 
@@ -251,7 +248,6 @@ def islemi_geri_al(tool_context: ToolContext, islem_no: int = 0) -> dict:
     """
     state = tool_context.state
     hedef = oturum.geri_alinacak_islem(state, islem_no)
-    if dur(7): breakpoint()  # 🔴 7: hedef = state["islem_gecmisi"]'nden KODLA bulunan kayıt (modelin hafızası değil)
     if hedef is None:
         if islem_no:
             return _bulunamadi(f"#{islem_no} numaralı işlem")
@@ -312,7 +308,6 @@ def talebi_karara_bagla(talep_no: int, karar: str, tool_context: ToolContext, no
         karar: "onay" ya da "red".
         not_: Kısa not. Redde gerekçe olarak talep sahibine iletilir.
     """
-    if dur(8): breakpoint()  # 🔴 8: talep_no, karar, not_ = modelin argümanları; onaylayan kontrolü 2. durakta yapıldı
     if karar not in kuyruk.KARARLAR:
         return {"status": "error", "mesaj": 'karar "onay" ya da "red" olmalı.'}
     state = tool_context.state

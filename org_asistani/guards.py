@@ -19,20 +19,17 @@ from google.adk.tools.base_tool import BaseTool
 from google.adk.tools.tool_context import ToolContext
 
 from . import kuyruk, org, oturum
-from .debug import dur
 
 VARSAYILAN_KULLANICI = os.getenv("DEMO_KULLANICI", "e02")  # Teknoloji Direktörü
 
 
 def oturumu_hazirla(callback_context: CallbackContext) -> None:
     """before_agent_callback: her turda varsayılan kullanıcıyı, güncel ağacı ve talep özetini state'e yazar."""
-    if dur(1): breakpoint()  # 🔴 1: state = callback_context.state (model henüz hiçbir şey görmedi)
     oturum.hazirla(callback_context.state, VARSAYILAN_KULLANICI)
     return None
 
 
 def _reddet(mesaj: str, hedef_id: str | None = None) -> dict:
-    if dur(3): breakpoint()  # 🔴 3: REDDEDİLDİ. Call Stack'te bir üst satır = hangi kural; tool hiç çalışmayacak
     return {"status": "reddedildi", "mesaj": mesaj, "hedef_id": hedef_id}
 
 
@@ -45,7 +42,6 @@ def yetki_kontrolu(tool: BaseTool, args: dict[str, Any], tool_context: ToolConte
     aktif = oturum.aktif_kullanici(tool_context.state)
     kapsam = org.kapsam(aktif, kisiler)
     gorunur = org.gorunur(aktif, kisiler)
-    if dur(2): breakpoint()  # 🔴 2: tool.name + args = modelin kararı; aktif, kapsam, gorunur = kodun kuralı
 
     def disarida(cid: str, kume: set[str]) -> bool:
         return cid in kisiler and cid not in kume

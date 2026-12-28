@@ -9,7 +9,6 @@ State anahtarları (bkz. CONTRACT.md):
 """
 
 from . import kuyruk, org
-from .debug import dur
 from .data import CALISANLAR
 
 
@@ -28,7 +27,6 @@ def tasima_uygula(state, calisan_id: str, yeni_yonetici_id: str) -> dict:
     Kişi temel verideki asıl yöneticisine dönüyorsa `tasimalar`'dan anahtar SİLİNİR (gereksiz kayıt kalmaz).
     State'e YENİ bir sözlük yazılır (yerinde değiştirmek ADK'da stateDelta üretmez). `agac` da tazelenir.
     """
-    if dur(6): breakpoint()  # 🔴 6: state'i YERİNDE değiştirmiyoruz, yeni dict yazıyoruz → ADK bunu stateDelta olarak arayüze yollar
     tasimalar = dict(state.get("tasimalar") or {})
     if CALISANLAR[calisan_id]["yonetici"] == yeni_yonetici_id:
         tasimalar.pop(calisan_id, None)

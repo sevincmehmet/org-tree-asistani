@@ -20,7 +20,6 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from .debug import dur
 
 DOSYA = Path(__file__).resolve().parent.parent / "talepler.json"
 _kilit = threading.Lock()
@@ -138,7 +137,6 @@ def karara_bagla(no, karar: str, not_: str, veren: dict, ik: dict) -> dict | Non
         talep = _bul(veri, no)
         if talep is None or talep["durum"] != "onay_bekliyor":
             return None
-        if dur(9): breakpoint()  # 🔴 9: _kilit tutuluyor: aynı anda ikinci bir karar bu satıra giremez
         no, sahip = talep["no"], talep["sahip"]
         talep["karar"] = {"karar": karar, "not": not_[:500], "zaman": simdi(), "veren": veren}
 
