@@ -1,1 +1,2 @@
-google-adk
+google-adk==2.17.1
+tzdata; sys_platform == "win32"  # Windows'ta saat dilimi verisi yok, kuyruk.py Europe/Istanbul kullanıyor

@@ -1,6 +1,6 @@
 """Algoritmaları, tool'ları, yetki kurallarını ve onay kapısını LLM'SİZ test eder.
 
-Çalıştır (proje kökünden):  ../jollin-asistani/.venv/bin/python test_tools.py
+Çalıştır (proje kökünden):  .venv/bin/python test_tools.py
 Hiçbir test modele istek göndermez: triyaj agent'ı bile sahte (stub) bir fonksiyonla değiştirilir.
 """
 

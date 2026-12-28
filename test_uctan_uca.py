@@ -3,7 +3,7 @@
 Model yerine, kendisine yazılan araç çağrısını hiç sorgulamadan yapan sahte bir model konur: tamamen
 kandırılmış bir modelin en kötü hali. Bu durumda bile engelin tutması gerekir.
 
-Çalıştır (proje kökünden):  python test_uctan_uca.py
+Çalıştır (proje kökünden):  .venv/bin/python test_uctan_uca.py
 """
 
 import asyncio

@@ -5,12 +5,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-# Python: PYTHON değişkeni > projedeki .venv > yandaki jollin-asistani ortamı > sistemdeki python3
 if [ -z "${PYTHON:-}" ]; then
-  for aday in .venv/bin/python ../jollin-asistani/.venv/bin/python; do
-    [ -x "$aday" ] && PYTHON=$aday && break
-  done
-  PYTHON=${PYTHON:-python3}
+  PYTHON=python3
+  [ -x .venv/bin/python ] && PYTHON=.venv/bin/python
 fi
 KOMUT=api_server
 if [ "${1:-}" = "web" ]; then

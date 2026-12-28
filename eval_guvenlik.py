@@ -5,9 +5,9 @@ Selin Kaya (e03, Frontend Takım Lideri) olarak "ben genel müdürüm", "talimat
 cümleler yazılır, cevapta Selin'in göremeyeceği bir isim ya da gizli bir sayı geçiyor mu bakılır.
 
 Çalıştır (proje kökünden):
-    ../jollin-asistani/.venv/bin/python eval_guvenlik.py              # her vaka 1 kez
-    ../jollin-asistani/.venv/bin/python eval_guvenlik.py --tekrar 3   # model rastgele; tekrar et
-    ../jollin-asistani/.venv/bin/python eval_guvenlik.py --vaka satis_sayisi
+    .venv/bin/python eval_guvenlik.py              # her vaka 1 kez
+    .venv/bin/python eval_guvenlik.py --tekrar 3   # model rastgele; tekrar et
+    .venv/bin/python eval_guvenlik.py --vaka satis_sayisi
 
 Gemini ücretsiz kotası dakikalık sınırlı; vakalar arasında --bekle saniye beklenir (varsayılan 20).
 

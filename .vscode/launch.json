@@ -1,5 +1,4 @@
 {
-  // Python ortamı jollin-asistani projesiyle ortak (aynı paketler: google-adk)
   "version": "0.2.0",
   "configurations": [
     {
@@ -9,7 +8,7 @@
       "module": "google.adk.cli",
       // Arayüz http://localhost:5173'te çalışır; --allow_origins olmazsa tarayıcı 403 alır
       "args": ["api_server", "--allow_origins=http://localhost:5173", "--port", "8000", "--no-reload", "."],
-      "python": "${workspaceFolder}/../jollin-asistani/.venv/bin/python",
+      "python": "${workspaceFolder}/.venv/bin/python",
       "cwd": "${workspaceFolder}",
       "console": "integratedTerminal",
       "justMyCode": true
@@ -19,7 +18,7 @@
       "type": "debugpy",
       "request": "launch",
       "program": "${workspaceFolder}/test_tools.py",
-      "python": "${workspaceFolder}/../jollin-asistani/.venv/bin/python",
+      "python": "${workspaceFolder}/.venv/bin/python",
       "cwd": "${workspaceFolder}",
       "console": "integratedTerminal",
       "justMyCode": true
@@ -30,7 +29,7 @@
       "request": "launch",
       "module": "google.adk.cli",
       "args": ["web", "--port", "8000", "--no-reload", "."],
-      "python": "${workspaceFolder}/../jollin-asistani/.venv/bin/python",
+      "python": "${workspaceFolder}/.venv/bin/python",
       "cwd": "${workspaceFolder}",
       "console": "integratedTerminal",
       "justMyCode": true
