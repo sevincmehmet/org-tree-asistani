@@ -129,6 +129,7 @@ org-tree-asistani/
 ├── eval_guvenlik.py       # gerçek modelle saldırı/sızıntı eval'i
 ├── calistir.sh            # adk api_server başlatıcı
 ├── requirements.txt
+├── LICENSE
 └── CONTRACT.md            # backend ↔ frontend sözleşmesi
 ```
 
@@ -153,7 +154,9 @@ org-tree-asistani/
 
 > **Not:** Bu projedeki bütün kişiler, unvanlar ve departmanlar uydurmadır; gerçek bir kurum ya da kişiyle ilgisi yoktur.
 
-**Nasıl geliştirildi:** Claude Code ile geliştirildi; kodu satır satır inceledim ve VS Code debugger'ıyla breakpoint koyarak izledim.
+Geliştirirken Claude Code'dan yararlandım.
+
+Lisans: [MIT](LICENSE)
 
 ---
 
@@ -180,4 +183,4 @@ cd frontend && npm install && npm run dev
 
 Known limitations: there is no login (the UI sends the user id, so the rules protect against the model, not against someone calling the API directly; a real product must take identity from an authenticated session), free-tier rate limits, the lite model occasionally skips steps, sessions are stored per agent in a local SQLite file (.adk/session.db), not shared across servers, the request queue lock only works within a single process, the security eval is small (`eval_guvenlik.py`: 9 single-turn cases), and no fine-tuning (on purpose).
 
-Built with Claude Code; I reviewed the code line by line and stepped through it with breakpoints in the VS Code debugger.
+I used Claude Code while building this.
