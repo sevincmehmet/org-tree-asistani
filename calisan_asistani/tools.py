@@ -6,9 +6,13 @@ Talep önce state'te taslak olarak durur, kullanıcı onaylayınca ortak depoya 
 doğrudan yöneticisinin onayına düşer.
 """
 
+import logging
+
 from google.adk.tools import ToolContext
 
 from org_asistani import kuyruk, org, oturum
+
+logger = logging.getLogger(__name__)
 
 
 def ben_kimim(tool_context: ToolContext) -> dict:
@@ -84,6 +88,7 @@ async def talebi_gonder(tool_context: ToolContext) -> dict:
         try:
             guncel = await triyaj.triyaja_gonder(no)
         except Exception:  # noqa: BLE001 - triyaj başarısız olsa da talep kaydedildi
+            logger.exception("Triyaj çalışmadı, #%s kurala göre yönlendirilecek", no)
             guncel = None
         if not (guncel or {}).get("yonlendirme"):
             triyaj.kural_tabanli_yonlendirme(no)

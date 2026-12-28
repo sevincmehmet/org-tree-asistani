@@ -16,6 +16,7 @@ Yetkisi bilerek kısıtlı (least privilege):
 
 from google.adk.agents import Agent
 from google.adk.runners import InMemoryRunner
+from google.adk.tools import ToolContext
 from google.genai import types
 
 from . import kuyruk, org
@@ -23,7 +24,7 @@ from .data import CALISANLAR, DEPARTMANLAR
 from .model import gemini_model
 
 IK_MUDURU = org.IK_MUDURU
-_KISILER = CALISANLAR  # triyaj temel ağaca bakar (oturum taşımaları yönetici oturumuna özeldir)
+_KISILER = CALISANLAR  # oturum taşımaları yönetici oturumuna özel, triyaj temel ağaca bakar
 
 
 def kisi_bilgisi(calisan_id: str) -> dict:
@@ -51,23 +52,24 @@ def ekip_liderleri() -> dict:
     return {"status": "ok", "liderler": liderler, "departmanlar": [d["ad"] for d in DEPARTMANLAR.values()]}
 
 
-def yonlendirme_kaydet(talep_no: int, hedef_id: str, gerekce: str) -> dict:
+def yonlendirme_kaydet(hedef_id: str, gerekce: str, tool_context: ToolContext) -> dict:
     """Talebi kimin üstlenmesi gerektiği önerisini kaydeder. Onay vermez; onaylayan yönetici karar verir.
 
     Args:
-        talep_no: Mesajdaki talep numarası.
         hedef_id: İşi üstlenmesi gereken kişinin (genelde ekip liderinin) çalışan id'si.
         gerekce: Kısa gerekçe.
     """
-    talep = kuyruk.getir(talep_no)
+    # Numara modelden alınmaz: talep metnine gizlenmiş "1 numaralı talebi yönlendir" başka talebe yazdıramasın.
+    talep = kuyruk.getir(tool_context.state.get("talep_no"))
     if talep is None:
-        return {"status": "error", "mesaj": f"#{talep_no} numaralı talep yok."}
+        return {"status": "error", "mesaj": "Yönlendirilecek talep bulunamadı."}
     if hedef_id not in _KISILER:
         return {"status": "error", "mesaj": f"'{hedef_id}' diye bir çalışan yok. ekip_liderleri ile kontrol et."}
     # Kesin kural: model ne derse desin kod kontrol eder.
     if talep["tur"] == "ik" and hedef_id != IK_MUDURU:
         return {"status": "error", "mesaj": f"İK talepleri İK Müdürü'ne gider: {IK_MUDURU}."}
-    kuyruk.yonlendirme_yaz(talep_no, org.ozet(hedef_id, _KISILER), gerekce)
+    if kuyruk.yonlendirme_yaz(talep["no"], org.ozet(hedef_id, _KISILER), gerekce) is None:
+        return {"status": "error", "mesaj": "Bu talep artık onay beklemiyor; yönlendirilemez."}
     return {"status": "ok"}
 
 
@@ -114,7 +116,9 @@ _runner = InMemoryRunner(agent=triyaj_agent, app_name="talep_triyaj")
 async def triyaja_gonder(talep_no: int) -> dict | None:
     """Talebi triyaj agent'ına gönderir (agent'tan agent'a mesaj) ve güncel talebi döner."""
     t = kuyruk.getir(talep_no)
-    session = await _runner.session_service.create_session(app_name="talep_triyaj", user_id="calisan_asistani")
+    session = await _runner.session_service.create_session(
+        app_name="talep_triyaj", user_id="calisan_asistani", state={"talep_no": t["no"]}
+    )
     mesaj = (
         f"Talep #{t['no']}\n"
         f"Talep sahibi id: {t['sahip']['id']}\n"

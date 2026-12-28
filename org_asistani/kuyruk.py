@@ -14,12 +14,15 @@ ADK'dan ve LLM'den bağımsızdır (saf depo mantığı, test edilebilir).
 """
 
 import json
+import logging
 import os
 import threading
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+
+logger = logging.getLogger(__name__)
 
 DOSYA = Path(__file__).resolve().parent.parent / "talepler.json"
 _kilit = threading.Lock()
@@ -33,16 +36,26 @@ def simdi() -> str:
 
 
 def _oku() -> dict:
-    """Depoyu okur. Eski (v2) düz liste biçimi uyumsuz olduğu için boş depo sayılır (ilk yazmada üzerine yazılır)."""
+    """Depoyu okur. Çözülemeyen dosya silinmez: kenara alınır, boş depoyla devam edilir."""
     if not DOSYA.exists():
         return {"talepler": [], "bildirimler": []}
     try:
         veri = json.loads(DOSYA.read_text("utf-8") or "{}")
     except json.JSONDecodeError:
-        veri = {}
-    if not isinstance(veri, dict):  # v2: düz talep listesi (onaylayan/geçmiş alanları yok)
+        veri = None
+    if not isinstance(veri, dict):
+        _kenara_al()
         veri = {}
     return {"talepler": list(veri.get("talepler") or []), "bildirimler": list(veri.get("bildirimler") or [])}
+
+
+def _kenara_al() -> None:
+    yedek = DOSYA.with_name(f"{DOSYA.stem}.bozuk-{datetime.now():%Y%m%d-%H%M%S-%f}.json")
+    try:
+        os.replace(DOSYA, yedek)
+    except FileNotFoundError:  # aynı anda okuyan başka bir istek taşımış
+        return
+    logger.error("Talep deposu okunamadı, %s adıyla kenara alındı; boş depoyla devam ediliyor.", yedek.name)
 
 
 def _yaz(veri: dict) -> None:
@@ -111,11 +124,14 @@ def listele(kosul=None) -> list[dict]:
 
 
 def yonlendirme_yaz(no, hedef: dict, gerekce: str) -> dict | None:
-    """Triyajın önerisini (işi kim üstlenmeli) yazar ve geçmişe "triyaj" ekler."""
+    """Triyajın önerisini (işi kim üstlenmeli) yazar ve geçmişe "triyaj" ekler.
+
+    Talep yoksa ya da artık onay beklemiyorsa None döner: karar verilmiş talebin yönü değişmez.
+    """
     with _kilit:
         veri = _oku()
         talep = _bul(veri, no)
-        if talep is None:
+        if talep is None or talep["durum"] != "onay_bekliyor":
             return None
         talep["yonlendirme"] = {"hedef": hedef, "gerekce": gerekce[:300]}
         _gecmis(talep, "triyaj", hedef["id"])

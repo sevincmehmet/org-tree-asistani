@@ -7,6 +7,7 @@ Hiçbir test modele istek göndermez: triyaj agent'ı bile sahte (stub) bir fonk
 import asyncio
 import copy
 import json
+import logging
 import tempfile
 from pathlib import Path
 from types import SimpleNamespace
@@ -26,6 +27,8 @@ K = CALISANLAR  # temel ağaç (algoritma testleri için)
 
 # Testler gerçek talepler.json'a dokunmasın: geçici dosya
 kuyruk.DOSYA = Path(tempfile.mkdtemp()) / "talepler.json"
+# Bozuk depo ve çöken triyaj bilerek deneniyor; beklenen hata kayıtları çıktıyı kirletmesin
+logging.disable(logging.CRITICAL)
 
 
 def ctx(kullanici: str, **state):
@@ -274,21 +277,38 @@ assert org.onaylayan_bul("e01", K) == "e01"  # kök: kendisi (otomatik onay)
 assert org.onaylayan_bul("e99", K) is None
 assert org.onaylayan_bul("e04", org.etkin_kisiler({"e04": "e09"})) == "e09"  # oturumun ağacından
 
-# Eski (v2) düz liste biçimindeki dosya boş depo sayılır, ilk yazmada yeni biçime geçer
-kuyruk.DOSYA.write_text('[{"no": 1, "durum": "atandi"}]', "utf-8")
-assert kuyruk.listele() == [] and kuyruk.bildirimler("e06") == []
+# Çözülemeyen depo sessizce ezilmez: içeriği kenarda durur, boş depoyla devam edilir
+for bozuk in ('{"talepler": [{"no": 7,', '[{"no": 1, "durum": "atandi"}]'):
+    kuyruk.DOSYA.write_text(bozuk, "utf-8")
+    assert kuyruk.listele() == [] and kuyruk.bildirimler("e06") == []
+    (yedek,) = kuyruk.DOSYA.parent.glob("talepler.bozuk-*.json")
+    assert yedek.read_text("utf-8") == bozuk
+    yedek.unlink()
 eski_test = kuyruk.yeni_talep(org.ozet("e04", K), "izin", "x", org.ozet("e03", K))
 assert eski_test["no"] == 1 and set(json.loads(kuyruk.DOSYA.read_text("utf-8"))) == {"talepler", "bildirimler"}
 kuyruk.DOSYA.unlink()  # temiz depo ile devam
 
 # yonlendirme_kaydet doğrulamaları (LLM yok)
 t0 = kuyruk.yeni_talep(org.ozet("e04", K), "ik", "Bordro sorusu", org.ozet("e03", K))
-assert triyaj.yonlendirme_kaydet(999, "e12", "x")["status"] == "error"  # talep yok
-assert triyaj.yonlendirme_kaydet(t0["no"], "e99", "x")["status"] == "error"  # kişi yok
-assert triyaj.yonlendirme_kaydet(t0["no"], "e03", "x")["status"] == "error"  # ik -> e12 olmalı
-assert triyaj.yonlendirme_kaydet(t0["no"], "e12", "İK konusu")["status"] == "ok"
+
+def olay_sayisi(talep_no, olay):
+    return [g["olay"] for g in kuyruk.getir(talep_no)["gecmis"]].count(olay)
+
+
+def triyaj_ctx(talep_no):
+    return SimpleNamespace(state={"talep_no": talep_no})
+
+
+assert triyaj.yonlendirme_kaydet("e12", "x", triyaj_ctx(999))["status"] == "error"  # talep yok
+assert triyaj.yonlendirme_kaydet("e99", "x", triyaj_ctx(t0["no"]))["status"] == "error"  # kişi yok
+assert triyaj.yonlendirme_kaydet("e03", "x", triyaj_ctx(t0["no"]))["status"] == "error"  # ik -> e12 olmalı
+assert triyaj.yonlendirme_kaydet("e12", "İK konusu", triyaj_ctx(t0["no"]))["status"] == "ok"
 t0 = kuyruk.getir(t0["no"])
 assert t0["yonlendirme"]["hedef"]["id"] == "e12" and [g["olay"] for g in t0["gecmis"]] == ["gonderildi", "triyaj"]
+# Karara bağlanmış talebin yönü sonradan değişmez
+kuyruk.karara_bagla(t0["no"], "onay", "", org.ozet("e03", K), org.ozet("e12", K))
+assert triyaj.yonlendirme_kaydet("e12", "x", triyaj_ctx(t0["no"]))["status"] == "error"
+assert olay_sayisi(t0["no"], "triyaj") == 1
 kuyruk.DOSYA.unlink()
 
 
@@ -298,7 +318,7 @@ triyaj_cagrilari = []
 
 async def sahte_triyaj(talep_no):
     triyaj_cagrilari.append(talep_no)
-    triyaj.yonlendirme_kaydet(talep_no, "e06", "Backend ekibinin işi")
+    triyaj.yonlendirme_kaydet("e06", "Backend ekibinin işi", triyaj_ctx(talep_no))
     return kuyruk.getir(talep_no)
 
 
