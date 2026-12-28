@@ -3,7 +3,7 @@
 import { ONAY_ARACI } from "../api/adk";
 import type { AdkEvent, AgentAdi, AjanIstemcisi, FunctionCall, Json, JsonNesne, Oturum, RunGovdesi } from "../api/tipler";
 import { VARSAYILAN_AGAC } from "../veri/org";
-import { ARACLAR, talepOzeti } from "./araclar";
+import { ARACLAR, talepOzeti, yetkiEngeli, type AracSonucu } from "./araclar";
 import { beyin, type Baglam } from "./beyin";
 
 interface MockOturum {
@@ -57,7 +57,8 @@ function baglamKur(o: MockOturum, emit: (e: AdkEvent) => void, signal?: AbortSig
 
   const calistir = async (ad: string, args: JsonNesne, id: string) => {
     await bekle(380, signal);
-    const { cevap, delta } = ARACLAR[ad](o.state, args);
+    const engel = yetkiEngeli(ad, o.state, args);
+    const { cevap, delta }: AracSonucu = engel ? { cevap: engel } : ARACLAR[ad](o.state, args);
     if (delta) Object.assign(o.state, delta);
     yayinla({
       content: { role: "user", parts: [{ functionResponse: { id, name: ad, response: cevap } }] },
@@ -81,6 +82,7 @@ function baglamKur(o: MockOturum, emit: (e: AdkEvent) => void, signal?: AbortSig
     },
     async onayli(ad, args, devam) {
       const id = await cagriYayinla(ad, args);
+      if (yetkiEngeli(ad, o.state, args)) return devam(await calistir(ad, args, id), baglam);
       await bekle(250, signal);
       const cagri: FunctionCall = { id, name: ad, args };
       yayinla({

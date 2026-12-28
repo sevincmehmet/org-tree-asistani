@@ -177,6 +177,36 @@ function departmanAgaci(state: JsonNesne, agac: AgacKisi[], dep: string): JsonNe
   return { ...dugum, toplam_calisan: tum.length, kisi_idleri: tum, alt_departmanlar: altlar };
 }
 
+/** Onaylı araçların yetki kuralı. Gerçekteki before_tool_callback gibi karttan ÖNCE bakılır; null = engel yok. */
+export function yetkiEngeli(ad: string, state: JsonNesne, args: JsonNesne): JsonNesne | null {
+  if (ad === "calisani_tasi") {
+    const c = String(args.calisan_id);
+    const y = String(args.yeni_yonetici_id);
+    if (c === aktifAl(state)) return red("Kendinizi taşıyamazsınız; bunu sizin yöneticiniz yapabilir.", c).cevap;
+    if (!kapsamda(state, c)) return red("Bu çalışanı taşıma yetkin yok.", c).cevap;
+    if (!kapsamda(state, y)) return red("Yeni yönetici senin kapsamında değil.", y).cevap;
+  }
+  if (ad === "islemi_geri_al") {
+    const hedef = geriAlinacak(state, args.islem_no);
+    for (const k of hedef ? [hedef.kisi, hedef.eski_yonetici] : []) {
+      if (!kapsamda(state, k.id)) return red("Sadece kendi alt ekibinizdeki kişilerle ilgili taşımaları geri alabilirsiniz.", k.id).cevap;
+    }
+  }
+  if (ad === "talebi_karara_bagla") {
+    const t = depo.talepler.find((x) => x.no === Number(args.talep_no));
+    if (!t) return { status: "bulunamadi", mesaj: `#${String(args.talep_no)} numaralı talep bulunamadı.` };
+    if (t.onaylayan.id !== aktifAl(state)) return red(`#${t.no} talebini sadece ${t.onaylayan.ad} karara bağlayabilir.`, t.onaylayan.id).cevap;
+    if (t.durum !== "onay_bekliyor") return red(`#${t.no} talebi zaten karara bağlanmış (${t.durum}).`, null).cevap;
+  }
+  return null;
+}
+
+function geriAlinacak(state: JsonNesne, islem_no: Json | undefined): Islem | undefined {
+  const no = Number(islem_no ?? 0) || 0;
+  const liste = islemlerAl(state);
+  return no ? liste.find((i) => i.no === no) : [...liste].reverse().find((i) => i.tur === "tasima" && !i.geri_alindi);
+}
+
 export const ARACLAR: Record<string, Arac> = {
   ben_kimim: (state) => {
     const agac = agacAl(state);
@@ -247,10 +277,8 @@ export const ARACLAR: Record<string, Arac> = {
     const agac = agacAl(state);
     const c = String(calisan_id);
     const y = String(yeni_yonetici_id);
-    if (c === aktifAl(state)) return red("Kendinizi taşıyamazsınız; bunu sizin yöneticiniz yapabilir.", c);
     const eski = haritala(agac).get(c)?.yonetici;
-    if (!eski || !kapsamda(state, c)) return red("Bu çalışanı taşıma yetkin yok.", c);
-    if (!kapsamda(state, y)) return red("Yeni yönetici senin kapsamında değil.", y);
+    if (!eski) return { cevap: { status: "bulunamadi", mesaj: "Çalışan bulunamadı." } };
     if (altAgac(agac, c).has(y)) return { cevap: { status: "error", mesaj: "Bu taşıma döngü oluşturur." } };
     if (eski === y) return { cevap: { status: "error", mesaj: "Bu kişi zaten bu yöneticiye bağlı." } };
     const { agac: yeniAgac, tasimalar } = tasimaUygula(state, c, y);
@@ -261,15 +289,10 @@ export const ARACLAR: Record<string, Arac> = {
 
   islem_gecmisi: (state) => ({ cevap: { status: "ok", islemler: [...islemlerAl(state)].reverse() } }),
 
-  islemi_geri_al: (state, { islem_no }) => {
+  islemi_geri_al: (state, { islem_no }): AracSonucu => {
     const no = Number(islem_no ?? 0) || 0;
-    const liste = islemlerAl(state);
-    const hedef = no ? liste.find((i) => i.no === no) : [...liste].reverse().find((i) => i.tur === "tasima" && !i.geri_alindi);
+    const hedef = geriAlinacak(state, islem_no);
     if (!hedef) return { cevap: no ? { status: "bulunamadi", mesaj: `#${no} numaralı işlem bulunamadı.` } : { status: "error", mesaj: "Geri alınacak bir taşıma yok." } };
-    // Yetki (gerçekte before_tool_callback): kişi ve eski yönetici kapsamda olmalı.
-    for (const k of [hedef.kisi, hedef.eski_yonetici]) {
-      if (k && !kapsamda(state, String(k.id))) return red("Sadece kendi alt ekibinizdeki kişilerle ilgili taşımaları geri alabilirsiniz.", String(k.id));
-    }
     if (hedef.tur !== "tasima") return { cevap: { status: "error", mesaj: `#${hedef.no} bir taşıma değil; sadece taşımalar geri alınabilir.` } };
     if (hedef.geri_alindi) return { cevap: { status: "error", mesaj: `#${hedef.no} numaralı işlem zaten geri alınmış (#${String(hedef.geri_alan_no)} ile).` } };
     if (!hedef.eski_yonetici) return { cevap: { status: "error", mesaj: "Bu işlemde eski yönetici yok; geri alınamaz." } };
@@ -294,14 +317,11 @@ export const ARACLAR: Record<string, Arac> = {
     return { cevap: { status: "ok", talepler: liste.map(talepJson) } };
   },
 
-  talebi_karara_bagla: (state, { talep_no, karar, not_ }) => {
+  talebi_karara_bagla: (state, { talep_no, karar, not_ }): AracSonucu => {
     const agac = agacAl(state);
     const aktif = aktifAl(state);
     const t = depo.talepler.find((x) => x.no === Number(talep_no));
     if (!t) return { cevap: { status: "bulunamadi", mesaj: `#${String(talep_no)} numaralı talep bulunamadı.` } };
-    // Yetki (gerçekte before_tool_callback): sadece talebin onaylayanı karar verebilir.
-    if (t.onaylayan.id !== aktif) return red(`#${t.no} talebini sadece ${String(t.onaylayan.ad)} karara bağlayabilir.`, String(t.onaylayan.id));
-    if (t.durum !== "onay_bekliyor") return red(`#${t.no} talebi zaten karara bağlanmış (${t.durum}).`, null);
     const onay = karar !== "red";
     const veren = kisi(agac, aktif);
     const zaman = simdi();
