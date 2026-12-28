@@ -4,12 +4,20 @@
 import { stratify, tree } from "d3-hierarchy";
 import type { AgacKisi } from "../api/tipler";
 
-export const KART_G = 216;
-export const KART_Y = 74;
-const YATAY_ARA = 28;
-const DIKEY_ARA = 56;
-const YIGIN_GIRINTI = 28;
-const YIGIN_ARA = 12;
+export interface Olcu {
+  /** Kart genişliği / yüksekliği. */
+  g: number;
+  y: number;
+  yatayAra: number;
+  dikeyAra: number;
+  yiginGirinti: number;
+  yiginAra: number;
+}
+
+/** Geniş panel: avatar solda, yazılar sağında. */
+export const GENIS_OLCU: Olcu = { g: 216, y: 74, yatayAra: 28, dikeyAra: 56, yiginGirinti: 28, yiginAra: 12 };
+/** Dar/dikey ekran: avatar üstte, yazılar altında. Daha çok kişi yan yana, daha büyük yazıyla sığar. */
+export const DAR_OLCU: Olcu = { g: 152, y: 90, yatayAra: 12, dikeyAra: 38, yiginGirinti: 14, yiginAra: 22 };
 
 export interface Konum {
   kisi: AgacKisi;
@@ -22,11 +30,13 @@ export interface Duzen {
   konumlar: Map<string, Konum>;
   kenarlar: { ust: string; alt: string }[];
   sinir: { minX: number; maxX: number; minY: number; maxY: number };
+  olcu: Olcu;
 }
 
 type Satir = { id: string; yonetici: string | null };
 
-export function duzenHesapla(agac: AgacKisi[]): Duzen {
+export function duzenHesapla(agac: AgacKisi[], olcu: Olcu = GENIS_OLCU): Duzen {
+  const { g: KART_G, y: KART_Y, yatayAra: YATAY_ARA, dikeyAra: DIKEY_ARA, yiginGirinti: YIGIN_GIRINTI, yiginAra: YIGIN_ARA } = olcu;
   const idler = new Set(agac.map((k) => k.id));
   const kokler = agac.filter((k) => !k.yonetici || !idler.has(k.yonetici));
   const SANAL = "__kok__";
@@ -98,16 +108,16 @@ export function duzenHesapla(agac: AgacKisi[]): Duzen {
     const u = ustu(k.kisi);
     if (u && u !== SANAL && konumlar.has(u)) kenarlar.push({ ust: u, alt: id });
   }
-  return { konumlar, kenarlar, sinir };
+  return { konumlar, kenarlar, sinir, olcu };
 }
 
 /**
  * Yöneticiden (ust) çalışana (alt) dirsekli çizgi. Komut yapısı hep "M V H V" → taşımada
  * framer-motion `d`'yi sorunsuz ara değerler.
  */
-export function dirsek(ust: Konum, alt: Konum): string {
+export function dirsek(ust: Konum, alt: Konum, { g: KART_G, y: KART_Y, yiginGirinti }: Olcu = GENIS_OLCU): string {
   if (alt.yigin) {
-    const sx = alt.x - KART_G / 2 - 12;
+    const sx = alt.x - KART_G / 2 - Math.min(12, yiginGirinti / 2);
     const orta = alt.y + KART_Y / 2;
     return `M ${sx} ${ust.y + KART_Y} V ${orta} H ${alt.x - KART_G / 2} V ${orta}`;
   }
@@ -117,10 +127,10 @@ export function dirsek(ust: Konum, alt: Konum): string {
 }
 
 /** Yol animasyonu için yönlü çizgi: a'dan b'ye (biri diğerinin yöneticisi). */
-export function yonluDirsek(a: Konum, b: Konum, aUstte: boolean): string {
-  if (aUstte) return dirsek(a, b);
+export function yonluDirsek(a: Konum, b: Konum, aUstte: boolean, olcu: Olcu = GENIS_OLCU): string {
+  if (aUstte) return dirsek(a, b, olcu);
   // Aşağıdan yukarı: aynı çizgiyi ters sırayla çiz.
-  const [m, ...komutlar] = dirsek(b, a).split(/ (?=[VH])/);
+  const [m, ...komutlar] = dirsek(b, a, olcu).split(/ (?=[VH])/);
   const sayilar = m.slice(2).split(" ").map(Number);
   let x = sayilar[0];
   let y = sayilar[1];

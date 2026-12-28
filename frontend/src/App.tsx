@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, BookOpen, Network, X } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { DerslerPaneli } from "./bilesenler/DerslerPaneli";
+import { DarDuzen } from "./bilesenler/dar/DarDuzen";
 import { DusunceCizelgesi } from "./bilesenler/DusunceCizelgesi";
 import { PanelSeridi } from "./bilesenler/PanelSeridi";
 import { SagPanel } from "./bilesenler/SagPanel";
@@ -9,11 +10,14 @@ import { Sohbet } from "./bilesenler/sohbet/Sohbet";
 import { UstBar } from "./bilesenler/UstBar";
 import { useAgacGorunumu } from "./durum/useAgacGorunumu";
 import { useAjan } from "./durum/useAjan";
+import { useTaslak } from "./durum/useTaslak";
 import { DERSLER, KAVRAMLAR, MOTTO } from "./icerik/dersler";
 import type { Ders } from "./icerik/tipler";
 import { VARSAYILAN_AGAC } from "./veri/org";
+import { gorunurAgac } from "./yardimci/agacGorunum";
 import { islemGecmisiOku } from "./yardimci/islem";
-import { agacOku, haritala } from "./yardimci/org";
+import { agacOku, haritala, kapsamHesapla } from "./yardimci/org";
+import { useMedya } from "./yardimci/useMedya";
 import { usePanelDurumu } from "./yardimci/usePanelDurumu";
 import { ozetiBirlestir, talepOzetiOku } from "./yardimci/talep";
 import { useTema } from "./yardimci/useTema";
@@ -51,6 +55,14 @@ export default function App() {
   const ozetHam = useMemo(() => talepOzetiOku(api.aktif.state), [api.aktif.state]);
   const ozet = useMemo(() => ozetiBirlestir(ozetHam, api.aktif.sohbet), [ozetHam, api.aktif.sohbet]);
   const islemler = useMemo(() => islemGecmisiOku(api.aktif.state), [api.aktif.state]);
+  const taslak = useTaslak();
+  const genis = useMedya("(min-width: 1024px)");
+  // "@" ile yalnız ağaçta şu an açık duran kartlar ve kendi ekibim önerilir; kapalı dallardaki adlar burada sızmaz.
+  const onerilenler = useMemo(() => {
+    const { kapsam } = kapsamHesapla(agac, aktifKullanici);
+    const gorunen = new Set(gorunurAgac(agac, g.semaAcik).map((k) => k.id));
+    return agac.filter((k) => k.id !== aktifKullanici && (gorunen.has(k.id) || kapsam.has(k.id)));
+  }, [agac, aktifKullanici, g.semaAcik]);
   const bekleyenSayi = ozet.onayimi_bekleyenler.filter((t) => t.durum === "onay_bekliyor").length;
 
   const dene = (d: Ders) => {
@@ -66,8 +78,8 @@ export default function App() {
   };
 
   return (
-    <div className="flex min-h-dvh flex-col lg:h-dvh">
-      <UstBar
+    <div className="flex h-dvh flex-col">
+      {genis && <UstBar
         motto={MOTTO}
         aktifAgent={api.aktifAgent}
         agentSec={api.agentSec}
@@ -82,7 +94,7 @@ export default function App() {
         temaDegistir={degistir}
         mod={mod}
         modDegistir={modDegistir}
-      />
+      />}
 
       <AnimatePresence>
         {api.otomatikMock && !bannerKapali && (
@@ -100,6 +112,27 @@ export default function App() {
         )}
       </AnimatePresence>
 
+      {!genis ? (
+        <DarDuzen
+          api={api}
+          ogrenme={ogrenme}
+          modDegistir={modDegistir}
+          tema={tema}
+          temaDegistir={degistir}
+          agac={agac}
+          harita={harita}
+          aktif={aktifKullanici}
+          g={g}
+          ozet={ozet}
+          ozetVar={!!ozetHam}
+          islemler={islemler}
+          taslak={taslak}
+          kisiler={onerilenler}
+          ilerleme={ilerleme}
+          dene={dene}
+          sonraki={sonraki}
+        />
+      ) : (
       <main className={`grid min-h-0 flex-1 grid-cols-1 gap-3 p-3 ${gridSiniflari(ogrenme, panel.acik.sol, panel.acik.sag)}`}>
         {ogrenme && !panel.acik.sol && (
           <div className="hidden min-h-0 lg:row-span-2 lg:flex">
@@ -132,7 +165,9 @@ export default function App() {
             aktif={aktifKullanici}
             talepler={ozet.hepsi}
             islemler={islemler}
-            gonder={(m) => void api.gonder(m)}
+            gonder={(m, b) => void api.gonder(m, undefined, b)}
+            taslak={taslak}
+            kisiler={onerilenler}
             onayla={(id, k) => void api.onayla(id, k)}
             yeniOturum={() => void api.yeniOturum()}
             oneriler={ogrenme ? undefined : ORNEK_SORULAR[api.aktifAgent]}
@@ -165,6 +200,7 @@ export default function App() {
           </div>
         )}
       </main>
+      )}
     </div>
   );
 }

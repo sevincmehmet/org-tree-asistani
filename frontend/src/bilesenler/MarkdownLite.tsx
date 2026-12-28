@@ -52,7 +52,8 @@ const cokSatir = (s: string, k: string) =>
     </Fragment>
   ));
 
-export function MarkdownLite({ metin }: { metin: string }) {
+/** satirBasi: liste öğesinin başına konacak küçük görsel (ör. adı geçen kişinin avatarı). */
+export function MarkdownLite({ metin, satirBasi }: { metin: string; satirBasi?: (oge: string) => ReactNode }) {
   return (
     <div className="space-y-2 leading-relaxed">
       {bloklara(metin).map((b, i) => {
@@ -60,9 +61,17 @@ export function MarkdownLite({ metin }: { metin: string }) {
         const Liste = b.tur;
         return (
           <Liste key={i} className={`space-y-1 pl-5 ${b.tur === "ul" ? "list-disc" : "list-decimal"} marker:text-soluk`}>
-            {b.ogeler.map((o, j) => (
-              <li key={j}>{cokSatir(o, `l${i}-${j}`)}</li>
-            ))}
+            {b.ogeler.map((o, j) => {
+              const bas = satirBasi?.(o);
+              return bas ? (
+                <li key={j} className="-ml-5 flex list-none items-center gap-2.5 py-0.5">
+                  {bas}
+                  <span className="min-w-0">{cokSatir(o, `l${i}-${j}`)}</span>
+                </li>
+              ) : (
+                <li key={j}>{cokSatir(o, `l${i}-${j}`)}</li>
+              );
+            })}
           </Liste>
         );
       })}

@@ -106,7 +106,6 @@ export function ProfilPaneli({ kisi, agac, harita, aktif, kapsam, talepler, kapa
               <Lock size={11} /> Kapsam dışı
             </span>
           )}
-          <span className="cip font-mono text-soluk">{kisi.id}</span>
         </div>
         <div className="relative mt-4 flex gap-2">
           <button type="button" className="btn btn-ikincil btn-sm" onClick={() => odakla(kisi.id)}>

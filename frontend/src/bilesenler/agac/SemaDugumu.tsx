@@ -1,8 +1,8 @@
-import { motion } from "framer-motion";
-import { memo, type KeyboardEvent } from "react";
+import { motion, useAnimationControls, useReducedMotion } from "framer-motion";
+import { memo, useEffect, type KeyboardEvent } from "react";
 import { departmanRengi } from "../../veri/org";
 import { basHarfler } from "../../yardimci/agacGorunum";
-import { KART_G, KART_Y, type Konum } from "../../viz/agacDuzeni";
+import type { Konum, Olcu } from "../../viz/agacDuzeni";
 import { ADIM_SURESI } from "../../viz/efektDurumu";
 
 export type Gorunurluk = "kapsam" | "zincir" | "kilitli";
@@ -21,6 +21,9 @@ export interface DugumEfekti {
 
 interface Props {
   konum: Konum;
+  olcu: Olcu;
+  /** Dar ekran kartı: avatar üstte, yazılar altında, büyük aç/kapa alanı. */
+  dar?: boolean;
   gorunurluk: Gorunurluk;
   aktif: boolean;
   secili: boolean;
@@ -37,8 +40,9 @@ interface Props {
 const kisalt = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 const R = 12;
 
-function SemaDugumuHam({ konum, gorunurluk, aktif, secili, efekt, nonce, ekipSayisi, acik, bekleyen, tikla, acKapa, tus }: Props) {
+function SemaDugumuHam({ konum, olcu, dar, gorunurluk, aktif, secili, efekt, nonce, ekipSayisi, acik, bekleyen, tikla, acKapa, tus }: Props) {
   const { kisi } = konum;
+  const { g: KART_G, y: KART_Y } = olcu;
   const renk = departmanRengi(kisi.departman_id);
   const kilitli = gorunurluk === "kilitli";
 
@@ -75,7 +79,15 @@ function SemaDugumuHam({ konum, gorunurluk, aktif, secili, efekt, nonce, ekipSay
   }
 
   const gecikme = efekt.yolSira !== null ? efekt.yolSira * ADIM_SURESI : 0;
-  const opaklik = kilitli && !efekt.red && !efekt.vurgu ? 0.62 : 1;
+  const opaklik = kilitli && !efekt.red && !efekt.vurgu ? (dar ? 0.74 : 0.62) : 1;
+
+  // Red titremesi. Kartı yeniden kurmak (key + initial={false}) animasyonu hiç başlatmıyordu; her yeni red'de komutla oynatılır.
+  const titreme = useAnimationControls();
+  const azHareket = useReducedMotion();
+  useEffect(() => {
+    if (!efekt.red || azHareket) return;
+    void titreme.start({ x: [0, -9, 9, -7, 7, -4, 4, 0], transition: { duration: 0.6 } });
+  }, [efekt.red, nonce, azHareket, titreme]);
 
   return (
     <motion.g
@@ -84,12 +96,7 @@ function SemaDugumuHam({ konum, gorunurluk, aktif, secili, efekt, nonce, ekipSay
       exit={{ opacity: 0 }}
       transition={{ type: "spring", stiffness: 170, damping: 24 }}
     >
-      <motion.g
-        key={efekt.red ? `red-${nonce}` : "sabit"}
-        initial={false}
-        animate={efekt.red ? { x: [0, -8, 8, -6, 6, -3, 3, 0] } : { x: 0 }}
-        transition={{ duration: 0.6 }}
-      >
+      <motion.g animate={titreme}>
         <g
           role="treeitem"
           tabIndex={0}
@@ -106,7 +113,7 @@ function SemaDugumuHam({ konum, gorunurluk, aktif, secili, efekt, nonce, ekipSay
         >
           {/* Klavye odak halkası */}
           <rect className="odak-halka" x={-4} y={-4} width={KART_G + 8} height={KART_Y + 8} rx={R + 4} fill="none" stroke="var(--vurgu)" strokeWidth={2} opacity={0} />
-          {aktif && <rect x={-3} y={-3} width={KART_G + 6} height={KART_Y + 6} rx={R + 3} fill="none" stroke="var(--vurgu)" strokeWidth={1.5} strokeOpacity={0.55} />}
+          {aktif && <rect x={-3} y={-3} width={KART_G + 6} height={KART_Y + 6} rx={R + 3} fill="none" stroke="var(--vurgu)" strokeWidth={dar ? 3 : 1.5} strokeOpacity={dar ? 1 : 0.55} />}
           <rect
             width={KART_G}
             height={KART_Y}
@@ -144,6 +151,38 @@ function SemaDugumuHam({ konum, gorunurluk, aktif, secili, efekt, nonce, ekipSay
             />
           )}
 
+          {/* Hesap değişince yeni "Sen" kartında bir kez yayılan halka */}
+          {aktif && dar && (
+            <motion.rect
+              key={`sen-${kisi.id}`}
+              width={KART_G}
+              height={KART_Y}
+              rx={R}
+              fill="none"
+              stroke="var(--vurgu)"
+              strokeWidth={3}
+              initial={{ opacity: 0.9, scale: 1 }}
+              animate={{ opacity: 0, scale: 1.22 }}
+              transition={{ duration: 1.1, delay: 0.35, ease: "easeOut" }}
+              style={{ transformOrigin: `${KART_G / 2}px ${KART_Y / 2}px` }}
+            />
+          )}
+
+          {dar ? (
+            <>
+              <circle cx={26} cy={25} r={15} fill={renk} fillOpacity={0.16} />
+              <text x={26} y={29.5} textAnchor="middle" style={{ fill: renk, fontSize: 12, fontWeight: 700, letterSpacing: 0.3 }}>
+                {basHarfler(kisi.ad)}
+              </text>
+              <text x={11} y={60} style={{ fill: "var(--metin)", fontSize: 16.5, fontWeight: 680, letterSpacing: -0.2 }}>
+                {kisalt(kisi.ad, 16)}
+              </text>
+              <text x={11} y={76} style={{ fill: "var(--metin-2)", fontSize: 12 }}>
+                {kisalt(kisi.unvan, 23)}
+              </text>
+            </>
+          ) : (
+            <>
           {/* Avatar */}
           <circle cx={34} cy={KART_Y / 2} r={19} fill={renk} fillOpacity={0.16} />
           <text x={34} y={KART_Y / 2 + 4.5} textAnchor="middle" style={{ fill: renk, fontSize: 13, fontWeight: 700, letterSpacing: 0.3 }}>
@@ -160,6 +199,8 @@ function SemaDugumuHam({ konum, gorunurluk, aktif, secili, efekt, nonce, ekipSay
           <text x={73} y={62} style={{ fill: "var(--soluk)", fontSize: 11, fontWeight: 500 }}>
             {kisalt(kisi.departman, ekipSayisi ? 16 : 22)}
           </text>
+            </>
+          )}
 
           {kilitli && (
             <g transform={`translate(${KART_G - 26} 10)`} aria-hidden>
@@ -168,7 +209,7 @@ function SemaDugumuHam({ konum, gorunurluk, aktif, secili, efekt, nonce, ekipSay
             </g>
           )}
           {aktif && (
-            <g transform={`translate(${KART_G - 42} 10)`}>
+            <g transform={dar ? `translate(${KART_G - 53} 12) scale(1.3)` : `translate(${KART_G - 42} 10)`}>
               <rect width={32} height={18} rx={9} fill="var(--vurgu)" />
               <text x={16} y={12.5} textAnchor="middle" style={{ fill: "var(--vurgu-metin)", fontSize: 10.5, fontWeight: 700 }}>
                 Sen
@@ -236,7 +277,7 @@ function SemaDugumuHam({ konum, gorunurluk, aktif, secili, efekt, nonce, ekipSay
             tabIndex={0}
             aria-label={`${kisi.ad} ekibini ${acik ? "kapat" : "aç"} (${ekipSayisi} kişi)`}
             aria-expanded={acik}
-            transform={`translate(${KART_G - 46} ${KART_Y - 25})`}
+            transform={dar ? `translate(${KART_G / 2 - 21.6} ${KART_Y - 5}) scale(1.2)` : `translate(${KART_G - 46} ${KART_Y - 25})`}
             onClick={(e) => {
               e.stopPropagation();
               acKapa(kisi.id, !acik);
@@ -250,8 +291,10 @@ function SemaDugumuHam({ konum, gorunurluk, aktif, secili, efekt, nonce, ekipSay
             }}
             className="agac-dugum cursor-pointer"
           >
+            {/* Dokunma alanı görünen düğmeden büyük */}
+            {dar && <rect x={-12} y={-8} width={60} height={42} fill="transparent" />}
             <rect className="odak-halka" x={-3} y={-3} width={42} height={24} rx={9} fill="none" stroke="var(--vurgu)" strokeWidth={2} opacity={0} />
-            <rect width={36} height={18} rx={6} fill={acik ? "var(--notr-acik)" : "var(--panel)"} stroke="var(--cizgi-guclu)" strokeWidth={1} />
+            <rect width={36} height={18} rx={dar ? 9 : 6} fill={acik ? "var(--notr-acik)" : "var(--panel)"} stroke="var(--cizgi-guclu)" strokeWidth={1} />
             <text x={11} y={12.8} textAnchor="middle" style={{ fill: "var(--metin-2)", fontSize: 10.5, fontWeight: 650 }}>
               {ekipSayisi}
             </text>

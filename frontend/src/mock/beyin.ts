@@ -3,6 +3,7 @@
 import type { AgentAdi } from "../icerik/tipler";
 import type { AgacKisi, Json, JsonNesne } from "../api/tipler";
 import { VARSAYILAN_AGAC } from "../veri/org";
+import { etiketliIdler } from "../yardimci/bahset";
 import { agacOku } from "../yardimci/org";
 import { departmanBul, departmanLideri } from "./araclar";
 
@@ -72,8 +73,10 @@ async function bildirimleriYaz(b: Baglam) {
 async function yoneticiBeyni(metin: string, b: Baglam) {
   const m = kucuk(metin);
   const agac = agacAl(b);
-  const kisiler = kisileriBul(metin, agac);
-  const dep = departmanBul(metin);
+  // "Tolga Er (e14)" gibi etiketli kişiler arayüzden id ile gelir; ada göre tahminden önce onlar geçerlidir.
+  const etiketli = etiketliIdler(metin).filter((id) => agac.some((k) => k.id === id));
+  const kisiler = [...new Set([...etiketli, ...kisileriBul(metin, agac)])];
+  const dep = etiketli.length ? null : departmanBul(metin);
 
   if (/tanıt|kimsin|nesin|merhaba|selam/.test(m)) {
     const r = await b.cagir("ben_kimim", {});

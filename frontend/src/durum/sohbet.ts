@@ -1,12 +1,14 @@
 // Saf fonksiyon: ADK olayı → sohbet öğeleri (balonlar, tool çipleri, onay kartları).
 import { ONAY_ARACI } from "../api/adk";
 import type { AdkEvent, FunctionCall, JsonNesne } from "../api/tipler";
+import type { Bahsedilen } from "../yardimci/bahset";
 import { kullaniciReddiMi, onayBekliyorMu } from "../viz/adimlar";
 
 export type AracDurumu = "calisiyor" | "ok" | "reddedildi" | "iptal" | "onay_bekliyor" | "bulunamadi" | "hata";
 
 export type SohbetOgesi =
-  | { tur: "kullanici"; anahtar: string; metin: string }
+  /** metin: ekranda görünen hali (id yok). kim: mesajı yazan kişi; bahsedilen: metindeki "@Ad" etiketleri. */
+  | { tur: "kullanici"; anahtar: string; metin: string; kim?: string; bahsedilen?: Bahsedilen[] }
   | { tur: "asistan"; anahtar: string; metin: string; akiyor: boolean }
   | { tur: "arac"; anahtar: string; ad: string; args: JsonNesne; durum: AracDurumu; cevap?: JsonNesne }
   | { tur: "onay"; anahtar: string; ipucu: string; orijinal: FunctionCall; karar: boolean | null }

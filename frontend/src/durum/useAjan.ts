@@ -5,6 +5,7 @@ import type { AdkEvent, AjanIstemcisi, JsonNesne, Part } from "../api/tipler";
 import type { AgentAdi } from "../icerik/tipler";
 import { mockIstemci } from "../mock/mockIstemci";
 import { olayEslestir, type Efekt } from "../viz/olayEslestir";
+import { modelMetni, type Bahsedilen } from "../yardimci/bahset";
 import { akislariKapat, anahtarUret, sohbeteIsle, type SohbetOgesi } from "./sohbet";
 
 export interface AjanOturumu {
@@ -34,7 +35,7 @@ type Eylem =
   | { t: "sifirla"; app: AgentAdi; kullanici: string }
   | { t: "yama"; app: AgentAdi; delta: JsonNesne }
   | { t: "state"; app: AgentAdi; state: JsonNesne }
-  | { t: "kullaniciMesaji"; app: AgentAdi; metin: string; olay: AdkEvent }
+  | { t: "kullaniciMesaji"; app: AgentAdi; metin: string; bahsedilen?: Bahsedilen[]; olay: AdkEvent }
   | { t: "onayKarari"; app: AgentAdi; onayId: string; karar: boolean; olay: AdkEvent }
   | { t: "olay"; app: AgentAdi; olay: AdkEvent }
   | { t: "bitti"; app: AgentAdi }
@@ -54,7 +55,7 @@ function indirge(depo: Depo, e: Eylem): Depo {
       return guncelle({ state: e.state });
     case "kullaniciMesaji":
       return guncelle({
-        sohbet: [...o.sohbet, { tur: "kullanici", anahtar: anahtarUret("k"), metin: e.metin }],
+        sohbet: [...o.sohbet, { tur: "kullanici", anahtar: anahtarUret("k"), metin: e.metin, kim: String(o.state.aktif_kullanici_id ?? ""), bahsedilen: e.bahsedilen }],
         turOlaylari: [e.olay],
       });
     case "onayKarari":
@@ -182,13 +183,14 @@ export function useAjan() {
   );
 
   const gonder = useCallback(
-    async (metin: string, app: AgentAdi = aktifAgent) => {
+    async (metin: string, app: AgentAdi = aktifAgent, bahsedilen: Bahsedilen[] = []) => {
       const temiz = metin.trim();
       if (!temiz) return;
       try {
         const sid = await oturumHazirla(app);
-        dagit({ t: "kullaniciMesaji", app, metin: temiz, olay: { author: "user", content: { role: "user", parts: [{ text: temiz }] } } });
-        await calistir(app, sid, [{ text: temiz }]);
+        dagit({ t: "kullaniciMesaji", app, metin: temiz, bahsedilen, olay: { author: "user", content: { role: "user", parts: [{ text: temiz }] } } });
+        // Ekranda "@Tolga Er", modele "Tolga Er (e14)": doğru kişi seçilsin diye id yalnız modele gider.
+        await calistir(app, sid, [{ text: modelMetni(temiz, bahsedilen) }]);
       } catch (e) {
         dagit({ t: "hata", app, metin: e instanceof Error ? e.message : String(e) });
       }

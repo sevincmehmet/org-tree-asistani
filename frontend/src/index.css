@@ -319,6 +319,50 @@ button:not(:disabled) {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--vurgu) 16%, transparent);
 }
 
+/* Yazma alanındaki "@Ad" etiketi: metin genişliğini değiştirmeden çip zemini */
+.etiket-zemin {
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--vurgu) 20%, var(--panel));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--vurgu) 20%, var(--panel));
+}
+
+/* ---- Dar ekran çekmeceleri (yerel <dialog>) ---- */
+.cekmece {
+  width: min(100vw - 16px, 560px);
+  max-width: none;
+  max-height: none;
+  margin-inline: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--cizgi);
+  border-radius: 22px;
+  background: var(--panel);
+  color: var(--metin);
+  box-shadow: var(--golge-buyuk);
+  transition:
+    opacity 0.22s ease-out,
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.cekmece-ust {
+  margin-block: calc(76px + env(safe-area-inset-top)) auto;
+  transform-origin: top;
+}
+.cekmece-alt {
+  margin-block: auto 8px;
+}
+.cekmece::backdrop {
+  background: rgb(24 22 18 / 0.28);
+}
+@starting-style {
+  .cekmece[open] {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  .cekmece-ust[open] {
+    transform: translateY(-14px);
+  }
+}
+
 .baslik-kucuk {
   font-size: 11px;
   font-weight: 650;
