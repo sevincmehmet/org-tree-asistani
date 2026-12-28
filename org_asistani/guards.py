@@ -122,7 +122,7 @@ def yetki_kontrolu(tool: BaseTool, args: dict[str, Any], tool_context: ToolConte
                 )
 
     elif tool.name == "islemi_geri_al":
-        # Hedef kayıt state'ten çözülür (0 = geri alınmamış en son taşıma). Yoksa tool hatayı kendisi döner.
+        # Hedef kayıt state'ten çözülür (0 = geri alınmamış en son taşıma).
         try:
             islem_no = int(args.get("islem_no") or 0)
         except (TypeError, ValueError):
@@ -130,12 +130,14 @@ def yetki_kontrolu(tool: BaseTool, args: dict[str, Any], tool_context: ToolConte
         if not islem_no:
             islem_no = args["islem_no"] = _geri_alma_kartini_sabitle(tool_context)
         islem = oturum.geri_alinacak_islem(tool_context.state, islem_no)
-        if islem is not None:
-            for kisi in (islem.get("kisi"), islem.get("eski_yonetici")):
-                if kisi and disarida(kisi["id"], kapsam):
-                    return _reddet(
-                        "Sadece kendi alt ekibinizdeki kişilerle ilgili taşımaları geri alabilirsiniz.", kisi["id"]
-                    )
+        if islem is None:
+            # Hedefi olmayan kart açılmaz: açık beklerken yapılan bir taşıma sonradan hedefi olurdu.
+            return oturum.geri_alinacak_yok(islem_no)
+        for kisi in (islem.get("kisi"), islem.get("eski_yonetici")):
+            if kisi and disarida(kisi["id"], kapsam):
+                return _reddet(
+                    "Sadece kendi alt ekibinizdeki kişilerle ilgili taşımaları geri alabilirsiniz.", kisi["id"]
+                )
 
     elif tool.name == "talebi_karara_bagla":
         # Kararı sadece talebin onaylayanı verebilir (onaylayan, gönderilirken ağaçtan hesaplandı).

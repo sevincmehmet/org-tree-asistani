@@ -1,6 +1,7 @@
 import { ONAY_ARACI } from "../api/adk";
 import type { AdkEvent, FunctionCall, JsonNesne } from "../api/tipler";
 import type { Bahsedilen } from "../yardimci/bahset";
+import { sabitlenenIslem } from "../yardimci/islem";
 import { kullaniciReddiMi, onayBekliyorMu } from "../viz/adimlar";
 
 export type AracDurumu = "calisiyor" | "ok" | "reddedildi" | "iptal" | "onay_bekliyor" | "bulunamadi" | "hata";
@@ -82,6 +83,15 @@ export function sohbeteIsle(sohbet: SohbetOgesi[], olay: AdkEvent): SohbetOgesi[
   if (olay.errorMessage) sonuc = [...sonuc, { tur: "hata", anahtar: anahtarUret("h"), metin: olay.errorMessage }];
   return sonuc;
 }
+
+/** Geri alma kartı, modelin yazdığı "son işlem" (0) yerine backend'in sabitlediği numarayı taşır. Numara karttan sonra gelir. */
+export const kartlariSabitle = (sohbet: SohbetOgesi[], state: JsonNesne): SohbetOgesi[] =>
+  sohbet.map((o) => {
+    const no = o.tur === "onay" ? sabitlenenIslem(state, o.orijinal.id) : undefined;
+    return o.tur === "onay" && no !== undefined && o.orijinal.args?.islem_no !== no
+      ? { ...o, orijinal: { ...o.orijinal, args: { ...o.orijinal.args, islem_no: no } } }
+      : o;
+  });
 
 /** Tur bitince hâlâ akıyor görünen balonları kapatır. */
 export const akislariKapat = (sohbet: SohbetOgesi[]): SohbetOgesi[] =>

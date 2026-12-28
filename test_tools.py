@@ -59,6 +59,13 @@ assert org.ortak_yonetici("e03", "e04", K) == "e03"
 assert org.asagi_yol("e02", "e11", K) == ["e02", "e09", "e11"]
 assert org.asagi_yol("e03", "e11", K) == []
 assert org.asagi_yol("e04", "e04", K) == ["e04"]
+# Şapkalı harf aramayı bozmaz, gösterilen ad değişmez
+assert org.normalize("ZEKÂ Lâle Îmge Sükûn") == "zeka lale imge sükun"
+for sorgu in ("yapay zekâ", "Yapay Zeka", "YAPAY ZEKÂ"):
+    assert ids(y.calisan_ara(sorgu, ctx("e02"))["sonuclar"]) == ["e09", "e10", "e11"], sorgu
+    assert org.altinda_ara(sorgu, "e02", K) == (["e09", "e10", "e11"], [])
+sapkali = {**K, "e04": {**K["e04"], "ad": "Lâle Şahin"}}
+assert org.altinda_ara("lale", "e03", sapkali) == (["e04"], []) and org.ozet("e04", sapkali)["ad"] == "Lâle Şahin"
 assert org.kapsam("e03", K) == {"e03", "e04", "e05"}
 assert org.gorunur("e03", K) == {"e03", "e04", "e05", "e02", "e01"}
 agac = org.departman_dugumu("d-genel", K)
@@ -261,7 +268,9 @@ y.calisani_tasi("e10", "e04", r)
 r.state["aktif_kullanici_id"] = "e03"
 reddedildi(yetki_kontrolu(tool("islemi_geri_al"), {"islem_no": 0}, r), "e09")
 reddedildi(yetki_kontrolu(tool("islemi_geri_al"), {"islem_no": 1}, r), "e09")
-assert yetki_kontrolu(tool("islemi_geri_al"), {"islem_no": 9}, r) is None  # yok -> tool hatayı döner
+# Geri alınacak işlem yoksa kart açılmadan söylenir
+assert yetki_kontrolu(tool("islemi_geri_al"), {"islem_no": 9}, r)["status"] == "bulunamadi"
+assert yetki_kontrolu(tool("islemi_geri_al"), {}, ctx("e02"))["mesaj"] == "Geri alınacak bir taşıma yok."
 assert y.islem_gecmisi(r)["islemler"] == []  # hesap değişince ekibim dışındaki işlem görünmez
 r.state["aktif_kullanici_id"] = "e02"
 assert len(y.islem_gecmisi(r)["islemler"]) == 1

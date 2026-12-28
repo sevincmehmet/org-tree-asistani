@@ -39,6 +39,12 @@ export const islemDurumu = (i: Islem): IslemDurumu => (i.tur === "geri_alma" ? "
 /** Geri alınabilir mi? (sadece arayüz ipucu; asıl kural backend'de) */
 export const geriAlinabilir = (i: Islem) => i.tur === "tasima" && !i.geri_alindi;
 
+/** Backend'in geri alma kartı için sabitlediği işlem no: kart açıkken yeni taşıma yapılsa da hedef değişmez. */
+export function sabitlenenIslem(state: JsonNesne, cagriId: string): number | undefined {
+  const no = nesne(state.geri_al_kartlari)?.[cagriId];
+  return typeof no === "number" ? no : undefined;
+}
+
 /** islemi_geri_al(islem_no) hangi kaydı hedefler? 0 = geri alınmamış en son taşıma. */
 export function hedefIslem(liste: Islem[], no: number): Islem | undefined {
   if (!no) return liste.find(geriAlinabilir);

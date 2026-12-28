@@ -3,7 +3,7 @@
 import type { AgacKisi, AgentAdi, Json, JsonNesne } from "../api/tipler";
 import { VARSAYILAN_AGAC } from "../veri/org";
 import { etiketliIdler } from "../yardimci/bahset";
-import { agacOku } from "../yardimci/org";
+import { agacOku, sadelestir } from "../yardimci/org";
 import { departmanBul, departmanLideri } from "./araclar";
 
 export interface Baglam {
@@ -14,14 +14,13 @@ export interface Baglam {
   yaz(metin: string): Promise<void>;
 }
 
-const kucuk = (s: string) => s.toLocaleLowerCase("tr");
 const agacAl = (b: Baglam): AgacKisi[] => agacOku(b.state) ?? VARSAYILAN_AGAC;
 
 export function kisileriBul(metin: string, agac: AgacKisi[]): string[] {
-  const m = kucuk(metin);
+  const m = sadelestir(metin);
   const bulunan: { id: string; konum: number }[] = [];
   for (const k of agac) {
-    const parcalar = kucuk(k.ad).split(" ");
+    const parcalar = sadelestir(k.ad).split(" ");
     const konumlar = parcalar
       .map((p) => m.search(new RegExp(`(^|[^\\p{L}])${p}($|[^\\p{L}])`, "u")))
       .filter((i) => i >= 0);
@@ -67,7 +66,7 @@ async function bildirimleriYaz(b: Baglam) {
 }
 
 async function yoneticiBeyni(metin: string, b: Baglam) {
-  const m = kucuk(metin);
+  const m = sadelestir(metin);
   const agac = agacAl(b);
   // "Tolga Er (e14)" gibi etiketli kişiler arayüzden id ile gelir; ada göre tahminden önce onlar geçerlidir.
   const etiketli = etiketliIdler(metin).filter((id) => agac.some((k) => k.id === id));
@@ -226,7 +225,7 @@ function talepTuru(m: string): string {
 }
 
 async function calisanBeyni(metin: string, b: Baglam) {
-  const m = kucuk(metin);
+  const m = sadelestir(metin);
 
   if (/tanıt|kimsin|nesin|merhaba|selam/.test(m)) {
     const r = await b.cagir("ben_kimim", {});

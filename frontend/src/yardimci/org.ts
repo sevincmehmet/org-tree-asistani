@@ -32,6 +32,9 @@ export function altAgac(agac: AgacKisi[], id: string): Set<string> {
   return sonuc;
 }
 
+/** Arama için: Türkçe küçük harf, şapkasız ünlüler ("zekâ" ile "zeka" aynı). Uzunluk değişmez. */
+export const sadelestir = (s: string) => s.toLocaleLowerCase("tr").replace(/[âîû]/g, (h) => ({ â: "a", î: "i", û: "u" })[h] ?? h);
+
 /** Kişiden köke: [kişi, yöneticisi, ..., kök]. */
 export function zincir(harita: KisiHaritasi, id: string): string[] {
   const yol: string[] = [];

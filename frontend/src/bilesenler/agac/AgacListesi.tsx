@@ -6,7 +6,7 @@ import type { AgacGorunumuApi } from "../../durum/useAgacGorunumu";
 import type { EfektPaketi } from "../../durum/useAjan";
 import { departmanRengi } from "../../veri/org";
 import { acilmasiGerekenler } from "../../yardimci/agacGorunum";
-import { haritala, type Kapsam } from "../../yardimci/org";
+import { haritala, sadelestir, type Kapsam } from "../../yardimci/org";
 import { efektDurumu, satirEfekti, type SatirEfekti } from "../../viz/efektDurumu";
 
 interface Props {
@@ -27,11 +27,10 @@ interface Satir {
   acik: boolean;
 }
 
-const kucuk = (s: string) => s.toLocaleLowerCase("tr");
 
 function Vurgula({ metin, arama }: { metin: string; arama: string }): ReactNode {
   if (!arama) return metin;
-  const i = kucuk(metin).indexOf(kucuk(arama));
+  const i = sadelestir(metin).indexOf(sadelestir(arama));
   if (i < 0) return metin;
   return (
     <>
@@ -71,8 +70,8 @@ export function AgacListesi({ agac, aktif, kapsam, efekt, g, bekleyenler, tikla,
 
   const eslesen = useMemo(() => {
     if (!q) return null;
-    const m = kucuk(q);
-    return new Set(agac.filter((k) => kucuk(`${k.ad} ${k.unvan} ${k.departman}`).includes(m)).map((k) => k.id));
+    const m = sadelestir(q);
+    return new Set(agac.filter((k) => sadelestir(`${k.ad} ${k.unvan} ${k.departman}`).includes(m)).map((k) => k.id));
   }, [agac, q]);
 
   const satirlar = useMemo(() => {

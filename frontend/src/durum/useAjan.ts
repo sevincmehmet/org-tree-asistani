@@ -4,7 +4,7 @@ import type { AdkEvent, AgentAdi, AjanIstemcisi, JsonNesne, Part } from "../api/
 import { mockIstemci } from "../mock/mockIstemci";
 import { olayEslestir, type Efekt } from "../viz/olayEslestir";
 import { modelMetni, type Bahsedilen } from "../yardimci/bahset";
-import { akislariKapat, anahtarUret, sohbeteIsle, type SohbetOgesi } from "./sohbet";
+import { akislariKapat, anahtarUret, kartlariSabitle, sohbeteIsle, type SohbetOgesi } from "./sohbet";
 
 export interface AjanOturumu {
   sid: string | null;
@@ -61,11 +61,11 @@ function indirge(depo: Depo, e: Eylem): Depo {
       });
     case "olay": {
       const delta = e.olay.actions?.stateDelta;
-      const deltaVar = !!delta && Object.keys(delta).length > 0;
+      const state = delta && Object.keys(delta).length > 0 ? { ...o.state, ...delta } : o.state;
       return guncelle({
-        sohbet: sohbeteIsle(o.sohbet, e.olay),
+        sohbet: kartlariSabitle(sohbeteIsle(o.sohbet, e.olay), state),
         turOlaylari: [...o.turOlaylari, e.olay],
-        ...(deltaVar ? { state: { ...o.state, ...delta } } : {}),
+        state,
       });
     }
     case "bitti":

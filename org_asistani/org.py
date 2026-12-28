@@ -8,9 +8,12 @@ Böylece bir oturumda yapılan taşıma başka oturumları ve global veriyi asla
 from .data import CALISANLAR, DEPARTMANLAR
 
 
+_SAPKASIZ = str.maketrans("âîû", "aiu")
+
+
 def normalize(metin: str) -> str:
-    """Türkçe karakter duyarlı küçük harfe çevirme (İ -> i, I -> ı)."""
-    return metin.replace("İ", "i").replace("I", "ı").lower().strip()
+    """Karşılaştırma için: Türkçe küçük harf (İ -> i, I -> ı) ve şapkasız ünlüler ("zekâ" ile "zeka" aynı)."""
+    return metin.replace("İ", "i").replace("I", "ı").lower().translate(_SAPKASIZ).strip()
 
 
 def eslesir(sorgu: str, c: dict) -> bool:

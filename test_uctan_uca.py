@@ -97,6 +97,10 @@ async def main():
     assert "tasimalar" not in await selin.state()
 
     burak = Oturum(yonetici_agent, "e02")
+    # Ortada işlem yokken geri alma kartı açılmaz
+    for no in (0, 1):
+        cevap, kart = await burak.iste("islemi_geri_al", islem_no=no)
+        assert kart is None and cevap["status"] in ("error", "bulunamadi"), cevap
     tasima = {"calisan_id": "e04", "yeni_yonetici_id": "e09"}
     # Onay verilmeden taşıma olmaz
     cevap, kart = await burak.iste("calisani_tasi", **tasima)

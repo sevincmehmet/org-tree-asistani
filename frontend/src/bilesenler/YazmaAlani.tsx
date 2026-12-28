@@ -3,6 +3,7 @@ import { useId, useLayoutEffect, useRef, useState, type FormEvent, type Keyboard
 import type { AgacKisi } from "../api/tipler";
 import type { TaslakApi } from "../durum/useTaslak";
 import { parcala, yazilanSorgu, type Bahsedilen } from "../yardimci/bahset";
+import { sadelestir } from "../yardimci/org";
 import { Avatar } from "./Avatar";
 
 interface Props {
@@ -16,7 +17,6 @@ interface Props {
   sol?: ReactNode;
 }
 
-const sadelestir = (s: string) => s.toLocaleLowerCase("tr");
 
 export function YazmaAlani({ taslak, kisiler, gonder, kapali, yerTutucu, buyuk, sol }: Props) {
   const girdi = useRef<HTMLTextAreaElement>(null);

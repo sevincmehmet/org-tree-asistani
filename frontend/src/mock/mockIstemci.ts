@@ -3,7 +3,7 @@
 import { ONAY_ARACI } from "../api/adk";
 import type { AdkEvent, AgentAdi, AjanIstemcisi, FunctionCall, Json, JsonNesne, Oturum, RunGovdesi } from "../api/tipler";
 import { VARSAYILAN_AGAC } from "../veri/org";
-import { ARACLAR, talepOzeti, yetkiEngeli, type AracSonucu } from "./araclar";
+import { ARACLAR, geriAlinacak, talepOzeti, yetkiEngeli, type AracSonucu } from "./araclar";
 import { beyin, type Baglam } from "./beyin";
 
 interface MockOturum {
@@ -85,9 +85,12 @@ function baglamKur(o: MockOturum, emit: (e: AdkEvent) => void, signal?: AbortSig
       if (yetkiEngeli(ad, o.state, args)) return devam(await calistir(ad, args, id), baglam);
       await bekle(250, signal);
       const cagri: FunctionCall = { id, name: ad, args };
+      const hedef = ad === "islemi_geri_al" ? geriAlinacak(o.state, args.islem_no) : undefined;
+      const sabit: JsonNesne = hedef ? { geri_al_kartlari: { ...(o.state.geri_al_kartlari as JsonNesne | undefined), [id]: hedef.no } } : {};
+      Object.assign(o.state, sabit);
       yayinla({
         content: { role: "user", parts: [{ functionResponse: { id, name: ad, response: { error: "This tool call requires confirmation, please approve or reject." } } }] },
-        actions: { stateDelta: {} },
+        actions: { stateDelta: sabit },
       });
       const onayId = yeniId("adk");
       const IPUCU: Record<string, string> = {
@@ -102,7 +105,7 @@ function baglamKur(o: MockOturum, emit: (e: AdkEvent) => void, signal?: AbortSig
         actions: { stateDelta: {}, requestedToolConfirmations: { [id]: { hint, confirmed: false } } },
         longRunningToolIds: [onayId],
       });
-      o.bekleyen = { onayId, cagri, devam };
+      o.bekleyen = { onayId, cagri: hedef ? { ...cagri, args: { ...args, islem_no: hedef.no } } : cagri, devam };
       throw new Durdu();
     },
     async yaz(metin) {

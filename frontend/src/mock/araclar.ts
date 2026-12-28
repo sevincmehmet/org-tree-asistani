@@ -2,7 +2,7 @@
 // Yetki kontrolü de burada, gerçekteki before_tool_callback gibi tool'dan ÖNCE yapılır.
 import type { AgacKisi, Bildirim, Islem, Json, JsonNesne, KisiOzet, Talep } from "../api/tipler";
 import { DEPARTMANLAR, VARSAYILAN_AGAC } from "../veri/org";
-import { agacOku, altAgac, asagiYol, haritala, zincir } from "../yardimci/org";
+import { agacOku, altAgac, asagiYol, haritala, sadelestir, zincir } from "../yardimci/org";
 
 export interface AracSonucu {
   cevap: JsonNesne;
@@ -151,7 +151,7 @@ const DEP_ANAHTAR: [RegExp, string][] = [
 ];
 
 export function departmanBul(metin: string): string | null {
-  const m = metin.toLocaleLowerCase("tr");
+  const m = sadelestir(metin);
   return DEP_ANAHTAR.find(([r]) => r.test(m))?.[1] ?? null;
 }
 
@@ -188,7 +188,8 @@ export function yetkiEngeli(ad: string, state: JsonNesne, args: JsonNesne): Json
   }
   if (ad === "islemi_geri_al") {
     const hedef = geriAlinacak(state, args.islem_no);
-    for (const k of hedef ? [hedef.kisi, hedef.eski_yonetici] : []) {
+    if (!hedef) return geriAlinacakYok(args.islem_no);
+    for (const k of [hedef.kisi, hedef.eski_yonetici]) {
       if (!kapsamda(state, k.id)) return red("Sadece kendi alt ekibinizdeki kişilerle ilgili taşımaları geri alabilirsiniz.", k.id).cevap;
     }
   }
@@ -201,7 +202,10 @@ export function yetkiEngeli(ad: string, state: JsonNesne, args: JsonNesne): Json
   return null;
 }
 
-function geriAlinacak(state: JsonNesne, islem_no: Json | undefined): Islem | undefined {
+const geriAlinacakYok = (islem_no: Json | undefined): JsonNesne =>
+  Number(islem_no) ? { status: "bulunamadi", mesaj: `#${String(islem_no)} numaralı işlem bulunamadı.` } : { status: "error", mesaj: "Geri alınacak bir taşıma yok." };
+
+export function geriAlinacak(state: JsonNesne, islem_no: Json | undefined): Islem | undefined {
   const no = Number(islem_no ?? 0) || 0;
   const liste = islemlerAl(state);
   return no ? liste.find((i) => i.no === no) : [...liste].reverse().find((i) => i.tur === "tasima" && !i.geri_alindi);
@@ -222,8 +226,8 @@ export const ARACLAR: Record<string, Arac> = {
 
   calisan_ara: (state, { sorgu }): AracSonucu => {
     const agac = agacAl(state);
-    const q = String(sorgu).toLocaleLowerCase("tr");
-    const eslesen = agac.filter((k) => `${k.ad} ${k.unvan} ${k.departman}`.toLocaleLowerCase("tr").includes(q));
+    const q = sadelestir(String(sorgu));
+    const eslesen = agac.filter((k) => sadelestir(`${k.ad} ${k.unvan} ${k.departman}`).includes(q));
     // Görünmeyenler hiç sayılmaz: "yok" ile "var ama gizli" aynı cevabı alır.
     const gor = eslesen.filter((k) => gorunur(state, k.id));
     if (!gor.length) return { cevap: { status: "bulunamadi", mesaj: `Görebildiğiniz alanda "${String(sorgu)}" ile eşleşen çalışan bulunamadı.` } };
@@ -232,8 +236,8 @@ export const ARACLAR: Record<string, Arac> = {
 
   altimda_bul: (state, { sorgu }) => {
     const agac = agacAl(state);
-    const q = String(sorgu).toLocaleLowerCase("tr");
-    const hedef = agac.find((k) => k.ad.toLocaleLowerCase("tr").includes(q));
+    const q = sadelestir(String(sorgu));
+    const hedef = agac.find((k) => sadelestir(k.ad).includes(q));
     if (!hedef) return { cevap: { status: "bulunamadi", mesaj: `"${sorgu}" bulunamadı.` } };
     const yol = asagiYol(haritala(agac), aktifAl(state), hedef.id);
     if (!yol) return red(`${hedef.ad} senin kapsamında değil.`, hedef.id);
@@ -290,9 +294,8 @@ export const ARACLAR: Record<string, Arac> = {
   islem_gecmisi: (state) => ({ cevap: { status: "ok", islemler: [...islemlerAl(state)].reverse() } }),
 
   islemi_geri_al: (state, { islem_no }): AracSonucu => {
-    const no = Number(islem_no ?? 0) || 0;
     const hedef = geriAlinacak(state, islem_no);
-    if (!hedef) return { cevap: no ? { status: "bulunamadi", mesaj: `#${no} numaralı işlem bulunamadı.` } : { status: "error", mesaj: "Geri alınacak bir taşıma yok." } };
+    if (!hedef) return { cevap: geriAlinacakYok(islem_no) };
     if (hedef.tur !== "tasima") return { cevap: { status: "error", mesaj: `#${hedef.no} bir taşıma değil; sadece taşımalar geri alınabilir.` } };
     if (hedef.geri_alindi) return { cevap: { status: "error", mesaj: `#${hedef.no} numaralı işlem zaten geri alınmış (#${String(hedef.geri_alan_no)} ile).` } };
     if (!hedef.eski_yonetici) return { cevap: { status: "error", mesaj: "Bu işlemde eski yönetici yok; geri alınamaz." } };

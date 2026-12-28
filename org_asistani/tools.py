@@ -233,9 +233,7 @@ def islemi_geri_al(tool_context: ToolContext, islem_no: int = 0) -> dict:
     state = tool_context.state
     hedef = oturum.geri_alinacak_islem(state, islem_no)
     if hedef is None:
-        if islem_no:
-            return _bulunamadi(f"#{islem_no} numaralı işlem")
-        return {"status": "error", "mesaj": "Geri alınacak bir taşıma yok."}
+        return oturum.geri_alinacak_yok(islem_no)
     if hedef["tur"] != "tasima":
         return {"status": "error", "mesaj": f"#{hedef['no']} bir taşıma değil; sadece taşımalar geri alınabilir."}
     if hedef["geri_alindi"]:

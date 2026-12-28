@@ -88,6 +88,13 @@ def geri_alinacak_islem(state, islem_no: int = 0) -> dict | None:
     return next((i for i in gecmis if i["no"] == islem_no), None)
 
 
+def geri_alinacak_yok(islem_no: int) -> dict:
+    """geri_alinacak_islem None dönünce verilecek cevap."""
+    if islem_no:
+        return {"status": "bulunamadi", "mesaj": f"#{islem_no} numaralı işlem bulunamadı."}
+    return {"status": "error", "mesaj": "Geri alınacak bir taşıma yok."}
+
+
 def sahip_gorunumu(talep: dict) -> dict:
     """Talep sahibine gösterilecek hali: triyajın iç kararı (işi kime yönlendirdiği) çıkarılır.
 
